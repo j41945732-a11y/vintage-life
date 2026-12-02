@@ -1,0 +1,1352 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>VINTAGE LIFE — 빈티지 리셀 시뮬레이션</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.0.0/dist/galmuri.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+:root{
+  --bg:#f6e8d2; --bg2:#efdcbc; --panel:#fff6e3; --panel2:#fbeecd;
+  --ink:#3b2a1a; --ink2:#6d5138; --line:#3b2a1a;
+  --accent:#d95f33; --accent-d:#b34a24; --teal:#2e7d6b; --teal-d:#1f5c4e;
+  --gold:#e9a13b; --red:#c0392b; --blue:#3a6ea5;
+  --shadow:5px 5px 0 rgba(59,42,26,.28);
+  --grade-common:#8a8a8a; --grade-rare:#3a6ea5; --grade-epic:#8e44ad; --grade-legend:#d48806; --grade-mystery:#222;
+  --topbar:#3b2a1a; --topbar-ink:#ffe9c4;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#241a12; --bg2:#2c2015; --panel:#37281a; --panel2:#40301d;
+    --ink:#f3e3c2; --ink2:#cbb086; --line:#f3e3c2;
+    --accent:#e8764d; --accent-d:#c85a35; --teal:#3fa58d; --teal-d:#2e7d6b;
+    --gold:#f0b95a; --red:#e06a5a; --blue:#6fa3d8;
+    --shadow:5px 5px 0 rgba(0,0,0,.45);
+    --grade-common:#bdbdbd; --grade-rare:#6fa3d8; --grade-epic:#c07fd6; --grade-legend:#f0b95a; --grade-mystery:#ddd;
+    --topbar:#17100a; --topbar-ink:#ffe9c4;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  background-image:
+    linear-gradient(var(--bg2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg2) 1px, transparent 1px);
+  background-size:28px 28px;
+  color:var(--ink);
+  font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+  font-size:15px; line-height:1.55;
+  -webkit-tap-highlight-color:transparent;
+}
+.pixfont{font-family:"Galmuri11","Galmuri9",monospace; letter-spacing:.02em}
+button,[role="button"],select,input,summary{min-height:2.25rem}
+button{font-family:inherit; cursor:pointer}
+img,canvas.pix{image-rendering:pixelated}
+
+/* ---------- layout ---------- */
+#app{display:grid; grid-template-rows:auto 1fr; min-height:100dvh}
+#topbar{
+  position:sticky; top:0; z-index:40;
+  background:var(--topbar); color:var(--topbar-ink);
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:8px 14px; border-bottom:4px solid var(--gold);
+}
+#topbar .logo{font-family:"Galmuri11",monospace; font-size:19px; color:var(--gold); white-space:nowrap}
+#topbar .logo small{display:block; font-size:10px; color:var(--topbar-ink); opacity:.75; letter-spacing:.14em}
+.tb-stats{display:flex; gap:8px; flex-wrap:wrap; margin-left:auto}
+.tb-chip{background:rgba(255,233,196,.12); border:2px solid rgba(255,233,196,.35); padding:3px 10px; font-size:13px; white-space:nowrap}
+.tb-chip b{color:var(--gold); font-size:15px}
+.tb-chip.money b{color:#ffd76a; font-size:17px}
+#nextday{background:var(--accent); color:#fff; border:3px solid #00000033; box-shadow:3px 3px 0 rgba(0,0,0,.4); font-weight:800; padding:4px 14px; font-size:14px}
+#nextday:active{transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(0,0,0,.4)}
+#shell{display:grid; grid-template-columns:216px 1fr; align-items:start}
+#sidebar{
+  position:sticky; top:64px; padding:16px 12px; display:flex; flex-direction:column; gap:8px;
+}
+.navbtn{
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  background:var(--panel); color:var(--ink); border:3px solid var(--line);
+  padding:10px 12px; font-size:15px; font-weight:700; box-shadow:3px 3px 0 rgba(59,42,26,.25);
+}
+.navbtn .ic{font-size:19px; width:24px; text-align:center}
+.navbtn.active{background:var(--accent); color:#fff; border-color:var(--ink)}
+.navbtn .badge{margin-left:auto; background:var(--teal); color:#fff; font-size:11px; padding:1px 7px; border:2px solid var(--ink)}
+.navbtn.locked{opacity:.55}
+#tabbar{display:none}
+main{padding:18px 18px 40px; min-width:0}
+.wrap{max-width:1060px; margin:0 auto}
+
+/* ---------- generic components ---------- */
+h1.page{font-family:"Galmuri11",monospace; font-size:24px; margin:2px 0 4px}
+.sub{color:var(--ink2); margin:0 0 16px; font-size:14px}
+.card{background:var(--panel); border:3px solid var(--line); box-shadow:var(--shadow); padding:16px}
+.card h3{margin:0 0 10px; font-size:16px}
+.grid{display:grid; gap:14px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+.btn{
+  background:var(--panel2); color:var(--ink); border:3px solid var(--line);
+  padding:7px 14px; font-weight:800; font-size:14px; box-shadow:3px 3px 0 rgba(59,42,26,.3);
+}
+.btn:active{transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(59,42,26,.3)}
+.btn.primary{background:var(--accent); color:#fff}
+.btn.teal{background:var(--teal); color:#fff}
+.btn.gold{background:var(--gold); color:#3b2a1a}
+.btn.ghost{box-shadow:none}
+.btn:disabled{opacity:.45; cursor:not-allowed; transform:none}
+.btn.sm{padding:4px 10px; font-size:13px; min-height:2rem}
+.tag{display:inline-block; font-size:11px; font-weight:800; padding:1px 7px; border:2px solid var(--ink); background:var(--panel2); vertical-align:middle}
+.tag.g-common{background:#e8e2d6; color:#555} .tag.g-rare{background:#d7e6f5; color:#2c5a86}
+.tag.g-epic{background:#ecd9f7; color:#6d28a8} .tag.g-legend{background:#ffe1a1; color:#8a5a00}
+.tag.g-mystery{background:#333; color:#ffd76a}
+@media (prefers-color-scheme: dark){
+  .tag.g-common{background:#4a4038; color:#ddd} .tag.g-rare{background:#274a6b; color:#cfe6ff}
+  .tag.g-epic{background:#4c2a63; color:#ecd9f7} .tag.g-legend{background:#6b4d10; color:#ffe1a1}
+}
+.tag.cond-S{background:#ffe1a1} .tag.cond-A{background:#d9f0d2} .tag.cond-B{background:#eee}
+.tag.cond-C{background:#f7ddc4} .tag.cond-D{background:#f5c6c0}
+@media (prefers-color-scheme: dark){ .tag.cond-B{background:#555} }
+.bar{height:14px; border:2px solid var(--line); background:var(--panel2); position:relative}
+.bar>i{position:absolute; inset:0; background:var(--teal); transform-origin:left}
+.bar.gold>i{background:var(--gold)} .bar.red>i{background:var(--red)}
+.kv{display:flex; justify-content:space-between; gap:10px; padding:3px 0; border-bottom:1px dashed color-mix(in srgb, var(--ink) 25%, transparent); font-size:14px}
+.kv:last-child{border-bottom:none}
+.kv b{text-align:right}
+.mut{color:var(--ink2); font-size:13px}
+.empty{border:3px dashed var(--ink2); padding:26px; text-align:center; color:var(--ink2); background:color-mix(in srgb, var(--panel) 60%, transparent)}
+input[type=number],input[type=text],select{
+  font:inherit; padding:7px 10px; border:3px solid var(--line); background:var(--panel); color:var(--ink); width:100%;
+}
+label.f{display:block; font-size:13px; font-weight:700; margin:10px 0 4px}
+
+/* item cards */
+.itemgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:12px}
+.item{
+  background:var(--panel); border:3px solid var(--line); box-shadow:4px 4px 0 rgba(59,42,26,.25);
+  padding:10px; display:flex; flex-direction:column; gap:6px; cursor:pointer; text-align:left; width:100%;
+}
+.item:hover{outline:3px solid var(--gold)}
+.item .thumb{display:flex; justify-content:center; background:var(--panel2); border:2px solid var(--line); padding:8px 0}
+.item .nm{font-weight:800; font-size:14px; line-height:1.35; min-height:2.6em}
+.item .pr{font-weight:900; color:var(--accent-d); font-size:15px}
+@media (prefers-color-scheme: dark){ .item .pr{color:var(--gold)} }
+.item .row{display:flex; gap:5px; flex-wrap:wrap; align-items:center}
+
+/* market scene */
+.scene{
+  border:4px solid var(--line); box-shadow:var(--shadow); position:relative; overflow:hidden;
+  background:var(--panel2);
+}
+.scene canvas{display:block; width:100%; height:auto}
+.spotrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:14px}
+.spot{
+  border:3px solid var(--line); background:var(--panel); box-shadow:4px 4px 0 rgba(59,42,26,.25);
+  padding:12px; text-align:left; width:100%; color:var(--ink);
+}
+.spot h4{margin:0 0 4px; font-size:15px}
+.spot p{margin:0; font-size:12.5px; color:var(--ink2)}
+.spot.used{opacity:.5} .spot.locked{opacity:.65; border-style:dashed}
+.spot .st{font-size:12px; font-weight:800; margin-top:8px; display:inline-block}
+.npcrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px}
+.npc{display:flex; gap:12px; align-items:flex-start}
+.npc .face{flex:none; border:2px solid var(--line); background:var(--panel2); padding:4px}
+.npc h4{margin:0; font-size:15px}
+.npc .pers{font-size:12px; color:var(--accent-d); font-weight:800}
+@media (prefers-color-scheme: dark){ .npc .pers{color:var(--gold)} }
+
+/* modal */
+#modal-root:empty{display:none}
+.mback{position:fixed; inset:0; background:rgba(20,12,6,.62); z-index:80; display:flex; align-items:flex-end; justify-content:center; padding:0}
+.mbox{
+  background:var(--panel); border:4px solid var(--line); width:100%; max-width:560px; max-height:92dvh; overflow:auto;
+  padding:18px; box-shadow:0 -6px 0 rgba(0,0,0,.25); animation:up .18s steps(4);
+}
+@keyframes up{from{transform:translateY(24px)}to{transform:none}}
+@media(min-width:700px){ .mback{align-items:center; padding:18px} .mbox{box-shadow:8px 8px 0 rgba(0,0,0,.35)} }
+.mbox h2{font-family:"Galmuri11",monospace; font-size:19px; margin:0 0 6px}
+.choices{display:grid; gap:9px; margin-top:12px}
+.choices .btn{width:100%; text-align:left; display:flex; justify-content:space-between; gap:8px}
+.speech{
+  background:var(--panel2); border:3px solid var(--line); padding:12px 14px; position:relative; font-size:15px;
+}
+.speech b.who{display:block; font-size:12px; color:var(--accent-d); margin-bottom:3px}
+@media (prefers-color-scheme: dark){ .speech b.who{color:var(--gold)} }
+.bigthumb{display:flex; justify-content:center; padding:14px 0 6px}
+.spark{display:block; width:100%; height:64px}
+.flash{animation:flash .5s steps(3) 3}
+@keyframes flash{50%{background:var(--gold)}}
+@media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important} }
+
+/* toast */
+#toast-root{position:fixed; right:12px; bottom:16px; z-index:120; display:flex; flex-direction:column; gap:8px; max-width:min(340px,90vw)}
+@media(max-width:820px){ #toast-root{bottom:calc(64px + env(safe-area-inset-bottom)); right:12px; left:auto; max-width:min(300px,86vw)} }
+.toast{
+  background:var(--topbar); color:var(--topbar-ink); border:3px solid var(--gold);
+  padding:10px 13px; font-size:13.5px; box-shadow:4px 4px 0 rgba(0,0,0,.3); animation:up .18s steps(4);
+}
+.toast b{color:var(--gold)}
+
+.statgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px}
+.statbox{background:var(--panel); border:3px solid var(--line); box-shadow:4px 4px 0 rgba(59,42,26,.22); padding:12px}
+.statbox .n{font-family:"Galmuri11",monospace; font-size:20px}
+.statbox .l{font-size:12px; color:var(--ink2); font-weight:700}
+.marketcard{display:flex; flex-direction:column; gap:6px}
+.marketcard .thumb{border:2px solid var(--line); overflow:hidden}
+.marketcard canvas{display:block; width:100%; height:auto}
+.loglist{margin:0; padding-left:18px; font-size:13.5px}
+.loglist li{margin:3px 0}
+table.tbl{width:100%; border-collapse:collapse; font-size:13.5px}
+table.tbl th,table.tbl td{border:2px solid var(--line); padding:6px 8px; text-align:left}
+table.tbl th{background:var(--panel2)}
+.tblwrap{overflow-x:auto}
+.ach{display:flex; gap:12px; align-items:center}
+.ach .medal{font-size:26px; flex:none}
+.ach.done{border-color:var(--gold); background:color-mix(in srgb, var(--gold) 14%, var(--panel))}
+
+/* ---------- responsive ---------- */
+@media (max-width:820px){
+  #shell{grid-template-columns:1fr}
+  #sidebar{display:none}
+  main{padding:14px 12px 96px}
+  #tabbar{
+    display:grid; grid-template-columns:repeat(7,1fr); position:fixed; left:0; right:0; bottom:0; z-index:50;
+    background:var(--topbar); border-top:4px solid var(--gold); padding-bottom:env(safe-area-inset-bottom);
+  }
+  #tabbar button{
+    background:none; border:none; color:var(--topbar-ink); padding:7px 1px 6px; font-size:10.5px; font-weight:700;
+    display:flex; flex-direction:column; align-items:center; gap:2px; min-height:50px; position:relative;
+  }
+  #tabbar button .ic{font-size:19px}
+  #tabbar button.active{color:var(--gold); background:rgba(255,233,196,.1)}
+  #tabbar .badge{position:absolute; top:4px; right:calc(50% - 20px); background:var(--accent); color:#fff; font-size:10px; padding:0 5px; border:2px solid #0006}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  #topbar{padding:6px 10px; gap:6px}
+  #topbar .logo{font-size:16px}
+  #topbar .logo small{display:none}
+  .tb-chip{font-size:12px; padding:2px 7px}
+  .tb-chip b{font-size:13px} .tb-chip.money b{font-size:15px}
+  #nextday{padding:3px 10px; font-size:13px}
+  h1.page{font-size:20px}
+  .statbox{padding:9px 10px}
+  .statgrid{grid-template-columns:repeat(3,1fr); gap:8px}
+  .statbox .n{font-size:15px}
+  .statbox .l{font-size:11px}
+  .sub{margin-bottom:10px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar"></header>
+  <div id="shell">
+    <aside id="sidebar"></aside>
+    <main id="view"></main>
+  </div>
+  <nav id="tabbar"></nav>
+</div>
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   VINTAGE LIFE — 데이터와 로직을 분리한 구조
+   DATA: 브랜드/카테고리/아이템/NPC/시장/대사/업적 정의
+   STATE: 저장 가능한 게임 상태 (localStorage, 키 하나로 교체 가능)
+   ENGINE: 탐색/흥정/시세/판매/가게 시뮬레이션
+   UI: 화면 렌더링
+===================================================================== */
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.round(n).toLocaleString("ko-KR")+"원";
+const fmtN=n=>Math.round(n).toLocaleString("ko-KR");
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(rnd(a,b+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const uid=()=> "u"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------------- DATA: 브랜드 & 카테고리 ---------------- */
+const BRAND_TIER={ // 브랜드별 가격 배율
+  "나이키":1.15,"아디다스":1.05,"뉴발란스":1.1,"리바이스":1.1,"폴로 랄프로렌":1.35,"칼하트":1.2,
+  "노스페이스":1.15,"챔피언":0.9,"타미힐피거":1.05,"스투시":1.3,"슈프림":1.9,"반스":0.9,"컨버스":0.85,
+  "버버리":2.2,"프라다":2.6,"세이코":1.2,"카시오":0.7,"롤렉스":6.0,"오메가":4.2,"몽블랑":2.4,"무인양품":0.6,
+  "디키즈":0.8,"게스":0.95,"캘빈클라인":1.0,"라코스테":1.15,"프레드페리":1.15,"아페쎄":1.5,"메종키츠네":1.5,"꼼데가르송":2.0
+};
+const CATS={
+  hoodie:{label:"후드티",color:"#c95d3a",models:["풀오버 후드티","집업 후드티","오버핏 후드티","로고 자수 후드티","워싱 후드티","플리스 후드티","크롭 후드티","아노락 후드티"],brands:["나이키","아디다스","챔피언","스투시","칼하트","뉴발란스"],base:36000},
+  sweat:{label:"맨투맨",color:"#4a7a9c",models:["크루넥 맨투맨","로고 맨투맨","오버핏 맨투맨","기모 맨투맨","빈티지 프린트 맨투맨","카라 맨투맨","하프집업 맨투맨","피그먼트 맨투맨"],brands:["나이키","아디다스","폴로 랄프로렌","챔피언","타미힐피거","라코스테"],base:33000},
+  tee:{label:"티셔츠",color:"#e0e0da",models:["기본 로고 티셔츠","밴드 티셔츠","포켓 티셔츠","오버핏 티셔츠","빈티지 프린트 티셔츠","스트라이프 티셔츠","롱슬리브 티셔츠","그래픽 티셔츠"],brands:["나이키","스투시","슈프림","아디다스","칼하트","꼼데가르송"],base:22000},
+  wind:{label:"바람막이",color:"#5b8c5a",models:["윈드러너 바람막이","아노락 바람막이","트랙 자켓","고어텍스 바람막이","컬러블록 바람막이","후드 바람막이","리버시블 바람막이","마운틴 바람막이"],brands:["나이키","노스페이스","아디다스","칼하트","프레드페리","뉴발란스"],base:48000},
+  jacket:{label:"재킷",color:"#7a4a2b",models:["데님 트러커 재킷","레더 라이더 재킷","워크 재킷","블루종 재킷","스타디움 재킷","코치 재킷","헌팅 재킷","MA-1 항공 재킷"],brands:["리바이스","칼하트","폴로 랄프로렌","슈프림","노스페이스","타미힐피거"],base:72000},
+  coat:{label:"코트",color:"#5d4a68",models:["싱글 울 코트","트렌치 코트","더블 코트","체스터필드 코트","발마칸 코트","더플 코트","캐시미어 코트","맥 코트"],brands:["버버리","폴로 랄프로렌","아페쎄","라코스테","타미힐피거","캘빈클라인"],base:120000},
+  jeans:{label:"청바지",color:"#3a5a8c",models:["501 오리지널 진","슬림 스트레이트 진","와이드 데님","부츠컷 데님","빈티지 워싱 진","블랙 데님","셀비지 데님","테이퍼드 진"],brands:["리바이스","게스","캘빈클라인","디키즈","폴로 랄프로렌","아페쎄"],base:42000},
+  cargo:{label:"카고팬츠",color:"#6b7245",models:["6포켓 카고팬츠","와이드 카고팬츠","조거 카고팬츠","밀리터리 카고팬츠","파라슈트 팬츠","워크 카고팬츠","나일론 카고팬츠","빈티지 카고팬츠"],brands:["칼하트","디키즈","나이키","스투시","슈프림","노스페이스"],base:40000},
+  slacks:{label:"슬랙스",color:"#4c4c55",models:["테이퍼드 슬랙스","와이드 슬랙스","핀턱 슬랙스","울 슬랙스","린넨 슬랙스","체크 슬랙스","센터프레스 슬랙스","밴딩 슬랙스"],brands:["폴로 랄프로렌","라코스테","무인양품","캘빈클라인","아페쎄","타미힐피거"],base:38000},
+  cap:{label:"모자",color:"#b03a3a",models:["볼캡","스냅백","캠프캡","버킷햇","비니","메쉬캡","코듀로이 캡","5패널 캡"],brands:["나이키","뉴발란스","슈프림","스투시","아디다스","메종키츠네"],base:24000},
+  bag:{label:"가방",color:"#8c6a3f",models:["백팩","메신저백","토트백","크로스백","레더 숄더백","웨이스트백","더플백","캔버스 에코백"],brands:["노스페이스","프라다","몽블랑","칼하트","메종키츠네","무인양품"],base:56000},
+  watch:{label:"시계",color:"#c9a227",models:["빈티지 손목시계","다이버 워치","크로노그래프","디지털 워치","드레스 워치","필드 워치","클래식 가죽 워치","메탈 워치"],brands:["세이코","카시오","롤렉스","오메가","몽블랑","타미힐피거"],base:90000},
+  belt:{label:"벨트",color:"#6e4a2f",models:["가죽 벨트","웨빙 벨트","링 벨트","스티치 벨트","빈티지 버클 벨트","메쉬 벨트","리버시블 벨트","체인 벨트"],brands:["폴로 랄프로렌","프라다","리바이스","몽블랑","라코스테","캘빈클라인"],base:26000},
+  necklace:{label:"목걸이",color:"#9aa3ad",models:["실버 체인 목걸이","펜던트 목걸이","진주 목걸이","크로스 목걸이","비즈 목걸이","태그 목걸이","레이어드 목걸이","빈티지 브로치 목걸이"],brands:["꼼데가르송","메종키츠네","몽블랑","프라다","카시오","세이코"],base:34000},
+  shoes:{label:"신발",color:"#d8d3c8",models:["레트로 러닝화","캔버스 스니커즈","레더 스니커즈","하이탑 스니커즈","트레일 슈즈","슬립온","클래식 로퍼","워크 부츠"],brands:["나이키","뉴발란스","반스","컨버스","아디다스","노스페이스"],base:58000}
+};
+/* 아이템 DB 자동 생성: 카테고리×모델×브랜드 = 120종 */
+const ITEMS=[]; const ITEM_MAP={};
+Object.keys(CATS).forEach(ck=>{
+  const c=CATS[ck];
+  c.models.forEach((m,i)=>{
+    const brand=c.brands[i%c.brands.length];
+    const tier=BRAND_TIER[brand]||1;
+    const price=Math.round(c.base*tier*(0.85+((i*37)%30)/100)/1000)*1000;
+    const it={id:ck+"-"+(i+1),cat:ck,brand:brand,name:brand+" "+m,base:price,color:c.color};
+    ITEMS.push(it); ITEM_MAP[it.id]=it;
+  });
+});
+const GRADES=[
+  {id:"common",label:"일반",mod:1.0,base:55},
+  {id:"rare",label:"레어",mod:1.7,base:25},
+  {id:"epic",label:"에픽",mod:3.0,base:13},
+  {id:"legend",label:"레전더리",mod:6.0,base:5},
+  {id:"mystery",label:"미스터리",mod:7.5,base:2}
+];
+const CONDS=[
+  {id:"S",label:"S급",mod:1.2,w:8},{id:"A",label:"A급",mod:1.1,w:22},
+  {id:"B",label:"B급",mod:1.0,w:40},{id:"C",label:"C급",mod:0.75,w:20},{id:"D",label:"D급",mod:0.5,w:10}
+];
+const condIdx=id=>CONDS.findIndex(c=>c.id===id);
+const gradeOf=id=>GRADES.find(g=>g.id===id);
+
+/* ---------------- 픽셀 아트 아이콘 (카테고리별 12x12 도트맵) ---------------- */
+/* M=메인색 D=어두운색 L=밝은색 A=포인트 W=흰색 K=검정 S=피부/솔 */
+const PIX={
+hoodie:["....MMMM....","...MMMMMM...","..MLMMMMLM..","..MMMMMMMM..",".MM.MMMM.MM.",".MM.MMMM.MM.",".MM.MDDD.MM.","..MMMMMMMM..","..MLLMMTTM..","...MMMMMM...","...DDDDDD...","............"],
+sweat:["............","..M......M..",".MMM....MMM.",".MMMMMMMMM..","MMMLMMMMMMM.","MM.MMMMM.MM","MM.MMLMM.MM","MM.MMMMM.MM",".MMMMMMMMM..","..DDDDDDD...","...MMMMM....","............"],
+tee:["............","..M......M..",".MMM....MMM.","MMMMMMMMMMMM","MMMLLMMMMMMM","MM.MMMMMMMM.","...MMMMMM...","...MLMMTM....","...MMMMMM...","...MMMMMM...","............","............"],
+wind:["....MMMM....","...MLLLLM...","..MMMMMMMM..",".MMMAAMAMM..",".MM.MMMM.MM.",".MM.MAAM.MM.","..MMMMMMMM..","..MLLMMMM...","...MMMMMM...","...D....D...","............","............"],
+jacket:["............","..M..MM..M..",".MMM.MMMM...",".MMMMMMMMM..","MMMLMMMMAMM.","MM.MMMMM.MM","MM.MDMMD.MM","MM.MMMMM.MM",".MMMMMMMMM..","..DDDDDDD...","...MMMMM....","............"],
+coat:["............","...MMMMMM...","..MLMMMMLM..","..MMMMMMMM..","..MMMDMMMM..","..MMMMDMMM..","..MMMMMMMM..","..MMMDMMMM..","..MMMMMMMM..","..MMMMMMMM..","..DDDDDDDD..","............"],
+jeans:["............","..MMMMMMMM..","..MDDDDDDM..","..MMM..MMM..","..MMM..MMM..","..MMM..MMM..","..MMM..MMM..","..MML..LMM..","..MMM..MMM..","..MMM..MMM..","..DDD..DDD..","............"],
+cargo:["............","..MMMMMMMM..","..MDDDDDDM..","..MMMAAMMM..","..MMM..MMM..","..MMAAAMMM..","..MMM..MMM..","..MMM..MMM..","..MMM..MMM..","..MMM..MMM..","..DDD..DDD..","............"],
+slacks:["............","..MMMMMMMM..","..MMMMMMMM..","...MM..MM...","...MM..MM...","...MM..MM...","...MM..MM...","...MM..MM...","...MM..MM...","...MM..MM...","...DD..DD...","............"],
+cap:["............","............","....MMMM....","..MMMMMMMM..",".MLMMMMMMAA.","MMMMMMMMMMMM","............","............","............","............","............","............"],
+bag:[".....KK.....","....K..K....","...MMMMMM...","..MMMMMMMM..","..MLLMMMMM..","..MMMMMMMM..","..MMMAAMMM..","..MMMMMMMM..","..MMMMMMMM..","...DDDDDD...","............","............"],
+watch:[".....MM.....",".....MM.....","....MMMM....","...MWWWW M..","...MWKKWM...","...MWWKWM...","...MWWWW....","....MMMM....",".....MM.....",".....MM.....","............","............"],
+belt:["............","............","............","............","..MMMMMMMM..",".MMKKKKKMMM.","..MMMMMMMM..","............","............","............","............","............"],
+necklace:["............","..M......M..","...M....M...","....M..M....",".....MM.....","....MAAM....","...MAAAAM...","....MAAM....",".....MM.....","............","............","............"],
+shoes:["............","............","............","............","............","....MMMM....","..MMMMMMMM..",".MLMMMMMMMM.","MMMMMMMMMMMM","WWWWWWWWWWWW","DDDDDDDDDDDD","............"]
+};
+function shade(hex,f){ // f<1 어둡게, >1 밝게
+  const n=parseInt(hex.slice(1),16); let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  r=clamp(Math.round(r*f),0,255); g=clamp(Math.round(g*f),0,255); b=clamp(Math.round(b*f),0,255);
+  return "rgb("+r+","+g+","+b+")";
+}
+function drawPix(cv,cat,main,size){
+  const ctx=cv.getContext("2d"); const map=PIX[cat]||PIX.tee; const N=12;
+  cv.width=N*4; cv.height=N*4;
+  const pal={M:main,D:shade(main,.62),L:shade(main,1.45),A:"#ffd76a",W:"#f7f3ea",K:"#2b2b2b",T:shade(main,.8),S:"#e8b08a"};
+  const u=cv.width/N;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const ch=map[y][x]; if(!ch||ch===".")continue;
+    ctx.fillStyle=pal[ch]||main; ctx.fillRect(x*u,y*u,u,u);
+  }
+  if(size){cv.style.width=size+"px"; cv.style.height=size+"px";}
+}
+function drawFace(cv,skin,shirt,hat){
+  const N=12; cv.width=N*4; cv.height=N*4; const ctx=cv.getContext("2d"); const u=cv.width/N;
+  const P=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x*u,y*u,w*u,h*u);};
+  P(3,1,6,2,hat); P(2,3,8,1,hat);            // 모자
+  P(3,3,6,5,skin);                            // 얼굴
+  P(4,5,1,1,"#2b2b2b"); P(7,5,1,1,"#2b2b2b"); // 눈
+  P(5,7,2,1,"#b06a4a");                       // 입
+  P(2,8,8,4,shirt); P(1,9,1,3,shirt); P(10,9,1,3,shirt); // 몸통
+  cv.style.width="52px"; cv.style.height="52px";
+}
+function drawScene(cv,theme){
+  const W=96,H=54; cv.width=W*6; cv.height=H*6; const ctx=cv.getContext("2d"); const u=6;
+  const P=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x*u,y*u,w*u,h*u);};
+  P(0,0,W,34,theme.sky); P(0,34,W,20,theme.ground);
+  // 건물들
+  theme.buildings.forEach((b,i)=>{
+    const x=4+i*23, h=16+((i*7)%8);
+    P(x,34-h,19,h,b); P(x,34-h,19,3,shade(b,.7));
+    for(let wy=0;wy<3;wy++)for(let wx=0;wx<3;wx++) if((wx+wy+i)%2===0) P(x+3+wx*5,34-h+5+wy*5,3,3,"#ffe9a8");
+  });
+  // 천막 가판대
+  [10,38,66].forEach((x,i)=>{
+    P(x,40,18,2,theme.awning); P(x+1,42,1,8,"#6b4a2f"); P(x+16,42,1,8,"#6b4a2f");
+    P(x,44,18,6,"#8a5a33");
+    P(x+2,42,4,2,pick(["#c95d3a","#4a7a9c","#5b8c5a"])); P(x+8,42,4,2,pick(["#e0c04a","#b03a3a","#3a5a8c"])); P(x+13,42,3,2,"#d8d3c8");
+  });
+  // 바닥 디테일
+  for(let i=0;i<26;i++) P((i*37)%W, 36+((i*13)%16), 2,1, shade(theme.ground,.85));
+  cv.style.width="100%";
+}
+</script>
+<script>
+"use strict";
+/* ---------------- DATA: NPC 사장님 ---------------- */
+/* pers: gruff 무뚝뚝 / kind 친절 / sharp 장사수완 — 흥정 성공률과 역제안에 영향 */
+const NPCS={
+  dm_kim:{market:"dongmyo",name:"김복만 사장님",pers:"gruff",persLabel:"무뚝뚝한 옷더미 장인",skin:"#e8b08a",shirt:"#5b6e46",hat:"#3b2a1a",
+    greet:"…뭘 봐. 살 거면 사고 말 거면 말어.",stories:["dongmyo1","kim1","kim2","life1"]},
+  dm_lee:{market:"dongmyo",name:"이순자 사장님",pers:"kind",persLabel:"친절한 액세서리 여사장님",skin:"#f0c09a",shirt:"#b03a3a",hat:"#c95d3a",
+    greet:"어머, 젊은 사람이 빈티지를 좋아하나 봐요? 천천히 봐요.",stories:["lee1","dongmyo2","life2","lee2"]},
+  dm_park:{market:"dongmyo",name:"박장사 사장님",pers:"sharp",persLabel:"장사 수완 좋은 브랜드 더미 주인",skin:"#d99e73",shirt:"#3a5a8c",hat:"#e9a13b",
+    greet:"자자, 좋은 물건은 빨리 빠져요. 눈썰미 한번 볼까요?",stories:["park1","dongmyo3","life3","park2"]},
+  hd_choi:{market:"hongdae",name:"최하나 사장님",pers:"kind",persLabel:"홍대 감성 셀렉트숍 주인",skin:"#f0c09a",shirt:"#8e44ad",hat:"#222222",
+    greet:"어서 와요! 오늘 들어온 신상 진짜 예뻐요.",stories:["hd1","life2","park2","lee2"]},
+  hd_jung:{market:"hongdae",name:"정태오 사장님",pers:"sharp",persLabel:"스트리트 브랜드 전문",skin:"#d99e73",shirt:"#222222",hat:"#b03a3a",
+    greet:"스투시, 슈프림은 나한테 와야죠. 대신 값은 정직하게.",stories:["hd2","life3","kim2","dongmyo3"]},
+  ita_han:{market:"itaewon",name:"한스 사장님",pers:"gruff",persLabel:"이태원 레더 전문, 말수 적음",skin:"#e8b08a",shirt:"#4c4c55",hat:"#6e4a2f",
+    greet:"가죽은 만져보면 압니다. 함부로 접지 마시오.",stories:["ita1","life1","kim1","dongmyo1"]},
+  ita_mia:{market:"itaewon",name:"미아 사장님",pers:"kind",persLabel:"수입 빈티지 큐레이터",skin:"#f0c09a",shirt:"#2e7d6b",hat:"#e9a13b",
+    greet:"이건 유럽에서 직접 골라 온 거예요. 스토리가 있는 옷이죠.",stories:["ita2","lee1","life2","park1"]},
+  jp_ken:{market:"japan",name:"켄지 사장님",pers:"sharp",persLabel:"오사카 아메리카무라 베테랑",skin:"#f0c09a",shirt:"#3a6ea5",hat:"#3a5a8c",
+    greet:"이랏샤이마세! 일본 셀비지는 상태가 생명이에요.",stories:["jp1","life3","park2","dongmyo2"]},
+  jp_yuki:{market:"japan",name:"유키 사장님",pers:"kind",persLabel:"시모키타자와 감성 주인",skin:"#f5cba8",shirt:"#c95d3a",hat:"#f3e3c2",
+    greet:"천천히 구경하세요. 옷은 인연이 닿아야 주인을 만나요.",stories:["jp2","lee2","life1","ita2"]},
+  auc_seo:{market:"auction",name:"서도윤 감정사",pers:"sharp",persLabel:"프리미엄 경매장 수석 감정사",skin:"#e8b08a",shirt:"#2b2b3a",hat:"#111111",
+    greet:"이곳의 물건은 전부 감정서를 동반합니다. 눈이 높으시군요.",stories:["auc1","park1","life3","kim2"]},
+  auc_moon:{market:"auction",name:"문채원 디렉터",pers:"kind",persLabel:"경매장 큐레이션 디렉터",skin:"#f0c09a",shirt:"#5d4a68",hat:"#c9a227",
+    greet:"낙찰은 타이밍이에요. 오늘의 하이라이트를 보여드릴게요.",stories:["auc2","ita2","lee1","hd1"]}
+};
+const STORIES={
+  dongmyo1:{t:"동묘의 새벽",b:"동묘 시장은 새벽 5시에 눈을 떠요. 제일 좋은 물건은 해 뜨기 전에 다 팔린다는 게 이 바닥의 오랜 규칙이죠. 30년 전엔 미군 부대에서 흘러나온 군복 더미가 산을 이뤘는데, 그걸 고르는 재미에 이 일을 시작했대요."},
+  dongmyo2:{t:"벼룩시장의 전설",b:"동묘 벼룩시장에선 '보물찾기'가 진짜로 일어나요. 어떤 단골은 낡은 재킷 안주머니에서 옛날 영화표와 편지를 발견했대요. 빈티지는 옷이 아니라 누군가의 시간을 사는 거라고, 사장님은 그렇게 말해요."},
+  dongmyo3:{t:"가격표 없는 세계",b:"동묘엔 가격표가 없는 가게가 많아요. 물건의 값이 아니라 사람의 눈을 보고 값을 정하던 시절의 방식이죠. 그래서 흥정은 실력이자 예의예요. 무턱대고 깎으면 다음엔 좋은 물건을 안 보여준대요."},
+  kim1:{t:"김복만 사장님의 젊은 시절",b:"김복만 사장님은 스무 살에 보따리 하나 들고 서울에 왔대요. 첫 장사는 남대문 좌판에서 양말을 판 거였죠. '옷은 거짓말을 안 해. 만져보면 그 사람 살림이 보여.' 그게 사장님의 입버릇이에요."},
+  kim2:{t:"전설의 데님",b:"김복만 사장님이 평생 자랑하는 물건은 60년대 셀비지 데님이에요. 미국인 수집가가 거액을 제시해도 안 팔았대요. '이건 내 젊은 날의 증인이야.' 지금도 가게 안쪽에 걸려 있죠."},
+  lee1:{t:"이순자 사장님의 단골책",b:"이순자 사장님에겐 수첩이 하나 있어요. 단골들의 취향과 사이즈를 20년째 적어둔 거예요. '사람을 기억하면 물건은 알아서 팔려.' 장사의 비결은 결국 사람이라는 거죠."},
+  lee2:{t:"첫 가게 이야기",b:"이순자 사장님은 액세서리 노점부터 시작했대요. 비 오는 날 우산도 없이 반지를 닦고 있는 걸 보고 옆 가게 사장님이 자리를 나눠준 게 인연이 됐죠. 그 은혜를 갚으려고 지금도 초보 상인들을 도와준대요."},
+  park1:{t:"박장사 사장님의 눈썰미",b:"박장사 사장님은 옷더미를 3초만 봐도 좋은 물건을 골라낸대요. 비결은 봉제선이에요. '브랜드는 속여도 바느질은 못 속여.' 감정의 기본은 디테일이라는 이야기죠."},
+  park2:{t:"흥정의 기술",b:"박장사 사장님의 조언: '처음부터 세게 깎지 마. 물건을 칭찬하고, 사정을 말하고, 마지막에 숫자를 꺼내.' 흥정은 싸움이 아니라 대화라는 거예요. 실제로 흥정 실력이 오르면 이 말이 와닿을 거예요."},
+  life1:{t:"인생 조언 한마디",b:"'젊은 친구, 장사는 마라톤이야. 하루 대박보다 10년 단골이 무서운 거야.' 시장에서 오래 버틴 사람들의 말에는 다 이유가 있어요. 조급하게 비싸게 팔려 하지 말고, 신뢰를 쌓으라는 뜻이죠."},
+  life2:{t:"오래된 단골 이야기",b:"어느 단골은 15년 전 여기서 산 코트를 아직도 입고 온대요. 수선을 세 번이나 맡기면서요. '이 코트랑 같이 늙어가는 거예요.' 빈티지의 가치는 가격표에 없다는 걸 보여주는 이야기예요."},
+  life3:{t:"특별한 아이템을 발견한 날",b:"폐업하는 의류 공장 창고에서 80년대 데드스탁(새 제품으로 남은 재고)을 발견한 날, 사장님은 밤을 새워 물건을 정리했대요. '그날 이후로 확신했어. 이 바닥엔 아직 보물이 잠자고 있다고.'"},
+  hd1:{t:"홍대 거리의 변화",b:"홍대 앞은 원래 작은 공방과 중고 레코드 가게가 모인 동네였어요. 빈티지 가게들이 하나둘 생기면서 젊은 셀러들의 성지가 됐죠. 여긴 동묘보다 트렌드가 반년은 빠르대요."},
+  hd2:{t:"스트리트의 규칙",b:"스트리트 브랜드는 발매 시즌과 협찬 여부가 값을 정해요. 한정판은 시간이 지날수록 오르지만, 유행이 지난 로고는 금방 식죠. 시세 그래프를 읽는 눈이 여기서 갈려요."},
+  ita1:{t:"이태원 가죽 골목",b:"이태원 뒷골목엔 40년 된 가죽 공방들이 있어요. 미군 상대 맞춤 재킷으로 시작한 집들이죠. 좋은 가죽은 냄새부터 다르대요. 싸구려 코팅 가죽과 혼동하면 큰코다친대요."},
+  ita2:{t:"수입 빈티지의 세계",b:"유럽 벼룩시장에서 온 물건은 사이즈 표기부터 달라요. 그리고 진짜 빈티지는 '낡음'이 아니라 '관리의 흔적'에서 티가 나죠. 수입 물건일수록 감정이 중요해요."},
+  jp1:{t:"아메리카무라의 아침",b:"오사카 아메리카무라는 일본 빈티지의 심장이에요. 미국에서 컨테이너로 들어온 물건이 매일 아침 쏟아지죠. 일본 셀러들은 상태 등급이 엄격하기로 유명해요. 여기서 산 물건은 믿을 수 있죠."},
+  jp2:{t:"옷과 인연",b:"시모키타자와의 작은 가게들은 '옷은 주인을 고른다'고 믿어요. 그래서 무리하게 팔지 않죠. 유키 사장님은 그 철학을 한국 손님들에게도 전하고 싶대요."},
+  auc1:{t:"경매장의 세계",b:"프리미엄 경매장에선 시계 하나가 집 한 채 값에 낙찰되기도 해요. 하지만 진짜 고수는 경매 전에 감정서를 세 번 읽는 사람이죠. 흥분하면 지는 거예요."},
+  auc2:{t:"하이라이트의 비밀",b:"경매 하이라이트 물건은 일부러 마지막에 배치해요. 분위기가 달아오를 때 최고가가 나오거든요. 문채원 디렉터의 조언: '예산의 상한을 정하고, 그 선을 넘으면 미련 없이 놓아주세요.'"}
+};
+/* ---------------- DATA: 시장 ---------------- */
+const MARKETS={
+  dongmyo:{name:"동묘 시장",desc:"서울 빈티지의 성지. 산처럼 쌓인 옷더미에서 보물을 찾는 곳.",unlock:0,mult:1.0,rareBonus:0,travel:0,
+    theme:{sky:"#f7c873",ground:"#b98a5a",awning:"#c0392b",buildings:["#a5714f","#8c5a3c","#bb8455","#96703f"]},
+    spots:[
+      {id:"normal",name:"일반 옷더미",desc:"뭐가 나올지 모르는 기본 더미. 가품 위험 낮음.",cats:null,fake:0.10},
+      {id:"brand",name:"브랜드 옷더미",desc:"브랜드 의류 위주. 값이 좀 더 나간다.",cats:["hoodie","sweat","tee","wind","jacket"],fake:0.08},
+      {id:"pants",name:"바지 더미",desc:"청바지·카고·슬랙스 전문 더미.",cats:["jeans","cargo","slacks"],fake:0.08},
+      {id:"acc",name:"액세서리 상자",desc:"모자·가방·시계 등 잡화 상자. 가품 주의.",cats:["cap","bag","watch","belt","necklace"],fake:0.16},
+      {id:"special",name:"특별 보관함",desc:"단골만 열리는 보관함. 희귀템 확률 상승.",cats:null,fake:0.14,special:true}
+    ]},
+  hongdae:{name:"홍대 빈티지 거리",desc:"트렌드에 민감한 젊은 셀러들의 거리. 스트리트 브랜드가 강하다.",unlock:300000,mult:1.6,rareBonus:2,travel:5000,
+    theme:{sky:"#f2a65a",ground:"#9c6b4f",awning:"#8e44ad",buildings:["#7a5aa0","#a05a7a","#5a7aa0","#b0724f"]},
+    spots:[
+      {id:"normal",name:"거리 옷더미",desc:"홍대 감성의 잡다한 더미.",cats:null,fake:0.10},
+      {id:"brand",name:"스트리트 브랜드 랙",desc:"스투시·슈프림 등 스트리트 위주.",cats:["hoodie","tee","cap","cargo","bag"],fake:0.12},
+      {id:"pants",name:"데님 코너",desc:"와이드 데님과 카고의 천국.",cats:["jeans","cargo","slacks"],fake:0.08},
+      {id:"acc",name:"잡화 진열장",desc:"모자와 가방이 가득.",cats:["cap","bag","belt","necklace","shoes"],fake:0.14},
+      {id:"special",name:"한정판 금고",desc:"단골 전용. 한정판 스니커즈가 잠들어 있다.",cats:["shoes","tee","hoodie","cap"],fake:0.10,special:true}
+    ]},
+  itaewon:{name:"이태원 수입 거리",desc:"수입 빈티지와 레더의 본고장. 가격대가 높고 물건이 묵직하다.",unlock:1000000,mult:2.6,rareBonus:4,travel:8000,
+    theme:{sky:"#e88ca0",ground:"#8a5f4a",awning:"#2e7d6b",buildings:["#6b4a5a","#4a5a6b","#7a6248","#54486b"]},
+    spots:[
+      {id:"normal",name:"수입 옷더미",desc:"유럽·미국에서 온 잡다한 더미.",cats:null,fake:0.12},
+      {id:"brand",name:"레더 & 아우터 랙",desc:"가죽 재킷과 코트 전문.",cats:["jacket","coat","wind"],fake:0.10},
+      {id:"pants",name:"워크웨어 더미",desc:"워크 팬츠와 데님.",cats:["jeans","cargo","slacks"],fake:0.09},
+      {id:"acc",name:"수입 잡화 상자",desc:"시계와 가죽 소품. 가품 감정 필수.",cats:["watch","bag","belt","necklace"],fake:0.18},
+      {id:"special",name:"사장님 창고",desc:"단골에게만 열리는 수입 창고.",cats:null,fake:0.12,special:true}
+    ]},
+  japan:{name:"일본 시장 (오사카)",desc:"아메리카무라의 엄청난 물량. 상태 등급이 엄격하고 셀비지가 강하다.",unlock:5000000,mult:4.5,rareBonus:6,travel:30000,
+    theme:{sky:"#a8d8ea",ground:"#7a9c6b",awning:"#3a6ea5",buildings:["#5a8ca0","#a05a5a","#6b8c5a","#c0a062"]},
+    spots:[
+      {id:"normal",name:"아메무라 옷더미",desc:"컨테이너로 들어온 대물량 더미.",cats:null,fake:0.08},
+      {id:"brand",name:"셀비지 데님 랙",desc:"일본 데님과 워크웨어.",cats:["jeans","jacket","tee","hoodie"],fake:0.06},
+      {id:"pants",name:"팬츠 전문점 더미",desc:"정교한 일본 팬츠들.",cats:["jeans","cargo","slacks"],fake:0.06},
+      {id:"acc",name:"잡화 백화 상자",desc:"일본 한정 잡화.",cats:["cap","bag","watch","shoes","necklace"],fake:0.10},
+      {id:"special",name:"데드스탁 창고",desc:"단골 전용. 수십 년 잠든 새 상품들.",cats:null,fake:0.05,special:true}
+    ]},
+  auction:{name:"프리미엄 경매장",desc:"감정서가 붙은 최고급 물건만 모이는 곳. 한 방이 크다.",unlock:20000000,mult:9.0,rareBonus:10,travel:50000,
+    theme:{sky:"#3a3a55",ground:"#55556b",awning:"#c9a227",buildings:["#2b2b3a","#3a3a4c","#4c4436","#33333f"]},
+    spots:[
+      {id:"normal",name:"일반 경매 로트",desc:"그래도 전부 프리미엄급.",cats:null,fake:0.05},
+      {id:"brand",name:"하우스 브랜드 로트",desc:"버버리·프라다급 하우스 브랜드.",cats:["coat","jacket","bag","tee"],fake:0.06},
+      {id:"pants",name:"아카이브 데님 로트",desc:"수집가용 아카이브 데님.",cats:["jeans","cargo","slacks"],fake:0.04},
+      {id:"acc",name:"워치 & 주얼리 로트",desc:"롤렉스·오메가가 오가는 곳.",cats:["watch","necklace","belt","bag"],fake:0.08},
+      {id:"special",name:"하이라이트 로트",desc:"단골(VIP) 전용 최종 로트.",cats:null,fake:0.05,special:true}
+    ]}
+};
+const MARKET_ORDER=["dongmyo","hongdae","itaewon","japan","auction"];
+/* ---------------- DATA: 업적 ---------------- */
+const ACHS=[
+  {id:"first_sale",name:"첫 거래 성공",desc:"RE:MARKET에서 첫 판매 완료",reward:10000,icon:"💰"},
+  {id:"first_legend",name:"전설의 발견",desc:"레전더리 등급 아이템 첫 발견",reward:30000,icon:"👑"},
+  {id:"first_fake",name:"가품 판별 성공",desc:"가품을 처음으로 정확히 판별",reward:15000,icon:"🔍"},
+  {id:"nike10",name:"나이키 컬렉터",desc:"나이키 아이템 10종 수집",reward:50000,icon:"✔"},
+  {id:"collect50",name:"수집가 입문",desc:"도감 50종 등록",reward:50000,icon:"📖"},
+  {id:"collect100",name:"빈티지 마스터",desc:"도감 100종 등록",reward:200000,icon:"🏆"},
+  {id:"sales1m",name:"백만장자 셀러",desc:"총 판매 수익 100만 원 달성",reward:100000,icon:"💎"},
+  {id:"markets3",name:"시장 개척자",desc:"시장 3곳 개방",reward:80000,icon:"🗺"},
+  {id:"shop_open",name:"사장님 데뷔",desc:"내 빈티지 가게 창업",reward:150000,icon:"🏪"},
+  {id:"rich5m",name:"자산 500만",desc:"총자산 500만 원 달성",reward:200000,icon:"🏦"}
+];
+/* ---------------- DATA: 능력치 ---------------- */
+const STATS=[
+  {id:"eye",name:"빈티지 안목",desc:"레벨당 희귀 등급 확률 +1.2%p (일반에서 이동)",icon:"👁"},
+  {id:"haggle",name:"흥정 실력",desc:"흥정 성공률과 역제안 우대",icon:"🗣"},
+  {id:"appraise",name:"감정 능력",desc:"자가 감정 정확도 상승 (Lv.10 = 100%)",icon:"🔍"},
+  {id:"network",name:"시장 인맥",desc:"특별 보관함 개방, 희귀 정보와 친밀도 보너스",icon:"🤝"},
+  {id:"sales",name:"판매 노하우",desc:"거래소 판매 확률 상승, 판매 속도 개선",icon:"📈"},
+  {id:"stamina",name:"탐색 체력",desc:"하루 탐색 횟수 +1",icon:"🔋"}
+];
+const upCost=(stat,lv)=>Math.round(9000*Math.pow(lv,1.75)/100)*100; // lv->다음 레벨 비용
+/* ---------------- DATA: 가게 ---------------- */
+const SHOP_CREATE_COST=1500000, SHOP_CREATE_ASSET=3000000;
+const SHOP_UPS=[
+  {id:"rack",name:"옷걸이·진열대",desc:"진열 가능 수량 +4",base:120000},
+  {id:"light",name:"조명",desc:"손님 만족도↑ 자동 판매 확률 +6%",base:150000},
+  {id:"interior",name:"인테리어",desc:"매장 평판↑ 판매가 +4%",base:200000},
+  {id:"register",name:"계산대",desc:"판매 효율↑ 자동 판매 확률 +6%",base:150000},
+  {id:"storage",name:"창고",desc:"진열 가능 수량 +6",base:180000},
+  {id:"staff",name:"직원",desc:"자동 운영 효율 대폭↑ (일급 15,000원)",base:300000}
+];
+const CUSTOMER_NAMES=["패션 유튜버 지민","회사원 현우","대학생 서연","수집가 노신사","스타일리스트 라희","외국인 관광객 엠마","동네 단골 할머니","인플루언서 도윤"];
+/* ---------------- 집 / 거래소 / 도감 / 성장 / 가게 렌더 ---------------- */
+function knownFake(inst){ return inst.appraised==="fake"; }
+function valueLabel(inst){
+  if(knownFake(inst)) return "거래 불가 (가품)";
+  if(inst.grade==="mystery"&&!inst.appraised) return "감정 필요";
+  return fmt(instValue(inst));
+}
+function itemCard(inst,extra){
+  const it=ITEM_MAP[inst.tid], g=gradeOf(inst.grade);
+  return '<button class="item" data-act="item-detail" data-u="'+inst.uid+'">'
+    +'<span class="thumb">'+itemThumb(inst,56)+"</span>"
+    +'<span class="nm">'+esc(it.name)+"</span>"
+    +'<span class="row"><span class="tag g-'+inst.grade+'">'+g.label+'</span><span class="tag cond-'+inst.cond+'">'+inst.cond+"급</span>"
+    +(inst.appraised==="real"?'<span class="tag">진품 인증</span>':"")
+    +(inst.appraised==="fake"?'<span class="tag" style="background:#f5c6c0">가품 판정</span>':"")
+    +(inst.inShop?'<span class="tag">가게 진열 중</span>':"")+"</span>"
+    +'<span class="pr">'+valueLabel(inst)+"</span>"
+    +'<span class="mut">구매가 '+fmt(inst.buyPrice)+"</span>"+(extra||"")+"</button>";
+}
+function viewHouse(){
+  let h='<div class="wrap"><h1 class="page">🛋 집 · 인벤토리</h1><p class="sub">아이템을 눌러 감정·세탁·수선·판매 등록을 할 수 있어요. 보유 '+S.inv.length+'개</p>';
+  if(!S.inv.length) h+='<div class="empty">인벤토리가 비어 있어요.<br>시장에서 옷더미를 뒤져 첫 아이템을 찾아보세요.</div>';
+  else h+='<div class="itemgrid">'+S.inv.map(i=>itemCard(i)).join("")+"</div>";
+  h+="</div>"; return h;
+}
+function viewExchange(){
+  let h='<div class="wrap"><h1 class="page">🔁 RE:MARKET 거래소</h1><p class="sub">가상 리셀 플랫폼 · 판매 수수료 5% · 판매 확률은 가격·상태·희귀도와 판매 노하우에 따라 매일 판정됩니다.</p>';
+  h+='<div class="card" style="margin-bottom:14px"><h3>📦 판매 등록 중인 아이템 ('+S.listings.length+")</h3>";
+  if(!S.listings.length) h+='<div class="mut">등록된 판매가 없어요. 집에서 아이템을 골라 판매 등록해 보세요.</div>';
+  else{
+    h+='<div class="tblwrap"><table class="tbl"><tr><th>아이템</th><th>등록가</th><th>현재 시세</th><th>등록일</th><th></th></tr>';
+    S.listings.forEach(L=>{
+      const inst=S.inv.find(i=>i.uid===L.uid); if(!inst) return;
+      const it=ITEM_MAP[inst.tid];
+      h+="<tr><td>"+esc(it.name)+'</td><td>'+fmt(L.price)+"</td><td>"+fmt(instValue(inst))+"</td><td>"+L.day+'일차</td><td><button class="btn sm" data-act="unlist" data-u="'+L.uid+'">등록 취소</button></td></tr>';
+    });
+    h+="</table></div>";
+  }
+  h+="</div>";
+  const sellable=S.inv.filter(i=>!S.listings.some(l=>l.uid===i.uid)&&!i.inShop);
+  h+='<div class="card"><h3>🏷 판매 등록하기</h3>';
+  if(!sellable.length) h+='<div class="mut">등록할 수 있는 아이템이 없어요.</div>';
+  else h+='<div class="itemgrid">'+sellable.map(i=>itemCard(i)).join("")+"</div>";
+  h+='<div class="mut" style="margin-top:8px">아이템을 누르면 시세 그래프와 함께 희망 가격을 정해 등록할 수 있어요.</div></div></div>';
+  return h;
+}
+function viewCollection(){
+  const keys=Object.keys(S.collection).filter(k=>ITEM_MAP[k]);
+  const brands={}; keys.forEach(k=>{ const b=ITEM_MAP[k].brand; brands[b]=(brands[b]||0)+1; });
+  let h='<div class="wrap"><h1 class="page">📖 옷 도감</h1><p class="sub">발견한 아이템 '+keys.length+" / 120종 · 판매한 아이템도 도감에 남아요.</p>";
+  h+='<div class="card" style="margin-bottom:14px"><h3>브랜드별 컬렉션</h3><div style="display:flex;gap:6px;flex-wrap:wrap">'
+    +Object.keys(brands).sort().map(b=>'<span class="tag">'+b+" "+brands[b]+"종</span>").join("")+"</div>"
+    +'<div class="bar gold" style="margin-top:10px"><i style="transform:scaleX('+(keys.length/120)+')"></i></div><div class="mut">전체 수집률 '+Math.round(keys.length/120*100)+"%</div></div>";
+  if(!keys.length) h+='<div class="empty">아직 발견한 아이템이 없어요.</div>';
+  else{
+    h+='<div class="tblwrap"><table class="tbl"><tr><th></th><th>아이템</th><th>등급</th><th>발견</th><th>구매</th><th>판매</th><th>수익</th><th>거래</th></tr>';
+    keys.sort().forEach(k=>{
+      const it=ITEM_MAP[k], c=S.collection[k];
+      h+="<tr><td>"+itemThumb({tid:k},36)+"</td><td>"+esc(it.name)+"</td><td>"+gradeOf(c.grade).label+"</td><td>"+c.foundDay+"일차</td><td>"+c.buys+"회</td><td>"+c.sells+"회</td><td>"+fmt(c.profit)+"</td><td>"+(c.buys+c.sells)+"회</td></tr>";
+    });
+    h+="</table></div>";
+  }
+  h+="</div>"; return h;
+}
+function viewGrowth(){
+  let h='<div class="wrap"><h1 class="page">⭐ 성장 · 업그레이드</h1><p class="sub">능력치는 최대 Lv.10까지 올릴 수 있어요. 보유 자금 '+fmt(S.money)+"</p>";
+  h+='<div class="grid g2">';
+  STATS.forEach(st=>{
+    const lv=S.stats[st.id], max=lv>=10, cost=max?0:upCost(st.id,lv);
+    h+='<div class="card"><h3>'+st.icon+" "+st.name+' <span class="tag">Lv.'+lv+"</span></h3>"
+      +'<div class="bar" style="margin:8px 0"><i style="transform:scaleX('+(lv/10)+')"></i></div>'
+      +'<div class="mut">'+st.desc+"</div>"
+      +(max?'<div style="margin-top:10px"><b>MAX 레벨 달성!</b></div>'
+        :'<button class="btn primary" style="margin-top:10px" data-act="upgrade" data-s="'+st.id+'" '+(S.money<cost?"disabled":"")+">업그레이드 · "+fmt(cost)+"</button>"
+         +(S.money<cost?'<div class="mut">자금이 부족해요</div>':""))
+      +"</div>";
+  });
+  h+="</div>";
+  h+='<div class="card" style="margin-top:14px"><h3>🏆 업적 ('+Object.keys(S.ach).length+"/"+ACHS.length+')</h3><div class="grid g2">';
+  ACHS.forEach(a=>{
+    const done=!!S.ach[a.id];
+    h+='<div class="card ach'+(done?" done":"")+'" style="box-shadow:none"><span class="medal">'+(done?a.icon:"🔒")+'</span><div><b>'+a.name+'</b><div class="mut">'+a.desc+" · 보상 "+fmt(a.reward)+"</div></div></div>";
+  });
+  h+="</div></div></div>"; return h;
+}
+function shopCapacity(){ if(!S.shop) return 0; return 5+S.shop.up.rack*4+S.shop.up.storage*6; }
+function shopLevelName(lv){ return ["","Lv.1 개인 빈티지샵","Lv.2 인기 빈티지샵","Lv.3 프리미엄 빈티지샵"][lv]||""; }
+function viewShop(){
+  let h='<div class="wrap"><h1 class="page">🏪 내 가게</h1>';
+  if(!S.shop){
+    h+='<p class="sub">나만의 빈티지 가게를 창업하세요. 진열한 아이템이 매일 자동으로 팔리고, 운영비가 차감됩니다.</p>'
+      +'<div class="card"><h3>창업 조건</h3>'
+      +'<div class="kv"><span>총자산</span><b>'+fmt(totalAssets())+" / "+fmt(SHOP_CREATE_ASSET)+'</b></div>'
+      +'<div class="kv"><span>창업 비용</span><b>'+fmt(SHOP_CREATE_COST)+'</b></div>'
+      +'<button class="btn primary" data-act="create-shop" '+((totalAssets()>=SHOP_CREATE_ASSET&&S.money>=SHOP_CREATE_COST)?"":"disabled")+">가게 창업하기</button>"
+      +((totalAssets()<SHOP_CREATE_ASSET)?'<div class="mut" style="margin-top:6px">총자산이 부족해요. 시장에서 더 벌어 보세요.</div>':"")
+      +"</div></div>"; return h;
+  }
+  const sh=S.shop, disp=S.inv.filter(i=>i.inShop);
+  h+='<p class="sub">'+shopLevelName(sh.level)+" · 누적 매출 "+fmt(sh.revenue)+" · 진열 "+disp.length+"/"+shopCapacity()+"개</p>";
+  if(sh.customer){
+    const c=sh.customer, inst=S.inv.find(i=>i.uid===c.uid);
+    if(inst) h+='<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><h3>🌟 특별 손님: '+esc(c.name)+'</h3>'
+      +'<div class="speech"><b class="who">'+esc(c.name)+'</b>“'+CATS[ITEM_MAP[inst.tid].cat].label+' 찾고 있었어요! <b>'+esc(ITEM_MAP[inst.tid].name)+'</b>, '+fmt(c.offer)+'에 팔아주실래요? (예산 '+fmt(c.budget)+')”</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+      +'<button class="btn primary" data-act="cust-accept">제안 수락</button>'
+      +'<button class="btn" data-act="cust-counter">15% 더 불러보기</button>'
+      +'<button class="btn ghost" data-act="cust-decline">정중히 거절</button></div></div>';
+  }
+  h+='<div class="grid g2"><div class="card"><h3>🖼 진열 중 ('+disp.length+")</h3>";
+  if(!disp.length) h+='<div class="mut">진열된 상품이 없어요. 아래 인벤토리에서 골라 진열하세요.</div>';
+  else h+='<div class="itemgrid">'+disp.map(i=>itemCard(i)).join("")+"</div>";
+  h+='</div><div class="card"><h3>🎒 진열하기 (인벤토리)</h3>';
+  const rest=S.inv.filter(i=>!i.inShop&&!S.listings.some(l=>l.uid===i.uid));
+  if(!rest.length) h+='<div class="mut">진열할 아이템이 없어요.</div>';
+  else h+='<div class="itemgrid">'+rest.map(i=>itemCard(i)).join("")+"</div>";
+  h+='<div class="mut" style="margin-top:6px">아이템을 눌러 상세에서 진열/회수할 수 있어요.</div></div></div>';
+  h+='<div class="card" style="margin-top:14px"><h3>🔧 매장 업그레이드 · 확장</h3><div class="grid g2">';
+  SHOP_UPS.forEach(u=>{
+    const lv=sh.up[u.id]||0, cost=Math.round(u.base*Math.pow(1.6,lv)/100)*100;
+    h+='<div><b>'+u.name+'</b> <span class="tag">Lv.'+lv+'</span><div class="mut">'+u.desc+'</div>'
+      +'<button class="btn sm" data-act="shop-up" data-u="'+u.id+'" '+(S.money<cost?"disabled":"")+">"+fmt(cost)+"</button></div>";
+  });
+  h+="</div>";
+  const nextLv=sh.level<3? (sh.level===1?500000:3000000):0;
+  if(nextLv) h+='<div class="mut" style="margin-top:10px">다음 확장까지 누적 매출 '+fmt(Math.max(0,nextLv-sh.revenue))+" 더 필요해요. 확장 시 진열 공간과 손님이 늘어납니다.</div>";
+  else h+='<div class="mut" style="margin-top:10px">최고 등급 매장입니다. 👑</div>';
+  h+="</div></div>"; return h;
+}
+/* ---------------- 아이템 상세 모달 ---------------- */
+let DETAIL=null;
+function openItem(uid){
+  const inst=S.inv.find(i=>i.uid===uid); if(!inst) return;
+  DETAIL=uid; const it=ITEM_MAP[inst.tid];
+  const listed=S.listings.find(l=>l.uid===uid);
+  let h='<h2>'+esc(it.name)+"</h2>";
+  h+='<div class="bigthumb">'+itemThumb(inst,96)+"</div>";
+  h+='<div style="text-align:center"><span class="tag g-'+inst.grade+'">'+gradeOf(inst.grade).label+'</span> <span class="tag cond-'+inst.cond+'">상태 '+inst.cond+"급</span> "
+    +(inst.appraised==="real"?'<span class="tag">진품</span>':inst.appraised==="fake"?'<span class="tag" style="background:#f5c6c0">가품 확정</span>':'<span class="tag">미감정</span>')+"</div>";
+  h+='<div class="kv"><span>브랜드 / 카테고리</span><b>'+it.brand+" · "+CATS[it.cat].label+"</b></div>";
+  h+='<div class="kv"><span>구매 가격</span><b>'+fmt(inst.buyPrice)+"</b></div>";
+  h+='<div class="kv"><span>현재 예상 시세</span><b>'+valueLabel(inst)+"</b></div>";
+  h+='<div class="kv"><span>발견</span><b>'+inst.foundDay+"일차 · "+MARKETS[inst.market].name+"</b></div>";
+  if(inst.grade!=="mystery"||inst.appraised) h+=sparkSVG(inst.tid);
+  else h+='<div class="mut" style="margin-top:8px">미스터리 등급은 감정 후에 시세와 가치가 공개됩니다.</div>';
+  h+='<div class="choices">';
+  if(!inst.appraised){
+    h+='<button class="btn" data-act="appraise-self"><span>🔍 직접 감정하기</span><span>정확도 '+(55+S.stats.appraise*4.5)+"%</span></button>";
+    h+='<button class="btn" data-act="appraise-pro"><span>🧑‍⚖️ 전문가 감정 의뢰</span><span>'+fmt(5000)+" · 100% 정확</span></button>";
+  }
+  if(inst.cond==="C"||inst.cond==="D") h+='<button class="btn" data-act="wash"><span>🧺 세탁하기</span><span>'+fmt(3000)+" · 오염 제거</span></button>";
+  if(inst.cond!=="S") h+='<button class="btn" data-act="repair"><span>🧵 수선하기</span><span>비용은 시세의 8%</span></button>';
+  if(knownFake(inst)){
+    h+='<button class="btn" data-act="refund"><span>↩ 구매 상점에 환불 요청</span><span>친밀도가 높을수록 유리</span></button>';
+    h+='<button class="btn ghost" data-act="discard"><span>🗑 폐기하기</span><span>손해를 감수하고 버립니다</span></button>';
+  } else if(listed){
+    h+='<div class="speech">RE:MARKET에 <b>'+fmt(listed.price)+'</b>로 판매 중입니다.</div>';
+    h+='<button class="btn" data-act="unlist" data-u="'+uid+'">판매 등록 취소</button>';
+  } else if(inst.inShop){
+    h+='<button class="btn" data-act="undisplay">가게 진열 회수하기</button>';
+  } else {
+    if(!(inst.grade==="mystery"&&!inst.appraised))
+      h+='<div><label class="f">판매 희망 가격 (시세 '+fmt(instValue(inst))+')</label><input type="number" id="list-price" value="'+instValue(inst)+'" step="1000" min="1000"></div>'
+        +'<button class="btn primary" data-act="list-item">🔁 RE:MARKET에 판매 등록</button>';
+    h+='<button class="btn teal" data-act="display" '+(S.shop?"":"disabled")+">🏪 내 가게에 진열하기"+(S.shop?"":" (가게 없음)")+"</button>";
+  }
+  h+='<button class="btn ghost" data-act="close-modal">닫기</button></div>';
+  openModal(h); paintPix($("#modal-root"));
+}
+</script>
+<script>
+"use strict";
+/* ---------------- STATE ---------------- */
+const SAVE_KEY="vintage-life-save-v1";
+let S=null;
+function defaultState(){
+  const prices={};
+  ITEMS.forEach(it=>{ prices[it.id]={mult:1,hist:[1,1,1,1,1,1,1]}; });
+  return {
+    v:1, money:50000, day:1, totalRevenue:0, totalProfit:0, salesCount:0, buyCount:0, exploreCount:0,
+    staminaUsed:0,
+    stats:{eye:1,haggle:1,appraise:1,network:1,sales:1,stamina:1},
+    inv:[], listings:[], collection:{}, ach:{},
+    affinity:{}, seenStories:{}, talkDay:{}, visitedDay:{},
+    market:"dongmyo", unlocked:["dongmyo"], explored:{},
+    prices:prices, shop:null, lastSeen:Date.now(), log:[], muted:false
+  };
+}
+function save(){ S.lastSeen=Date.now(); try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{ const raw=localStorage.getItem(SAVE_KEY); if(raw){ const p=JSON.parse(raw); if(p&&p.v===1){ S=p; return true; } } }catch(e){}
+  S=defaultState(); save(); return false;
+}
+function maxStamina(){ return 4+S.stats.stamina; }
+function staminaLeft(){ return Math.max(0,maxStamina()-S.staminaUsed); }
+function priceMult(tid){ return S.prices[tid]?S.prices[tid].mult:1; }
+function baseNow(tid){ const it=ITEM_MAP[tid]; return it.base*priceMult(tid)*(MARKETS[S.market]?1:1); }
+function instValue(inst){
+  const it=ITEM_MAP[inst.tid]; if(!it) return 0;
+  const g=gradeOf(inst.grade), c=CONDS[condIdx(inst.cond)];
+  return Math.round(it.base*priceMult(inst.tid)*g.mod*c.mod/100)*100;
+}
+function totalAssets(){
+  let a=S.money;
+  S.inv.forEach(i=>{ a+=instValue(i); });
+  return a;
+}
+function playerLevel(){
+  const p=S.totalProfit; const th=[0,100000,300000,700000,1500000,3000000,6000000,12000000,25000000,50000000];
+  let lv=1; th.forEach((t,i)=>{ if(p>=t) lv=i+1; }); return lv;
+}
+function log(msg){ S.log.unshift("["+S.day+"일차] "+msg); S.log=S.log.slice(0,30); }
+function affinity(npcId){ return S.affinity[npcId]||0; }
+function addAffinity(npcId,n,why){
+  const before=affinity(npcId); S.affinity[npcId]=clamp(before+n,0,100);
+  if(n>0 && S.affinity[npcId]>=30 && before<30) toast("<b>"+NPCS[npcId].name+"</b>와 단골이 되었어요! 특별 보관함이 열립니다.");
+  if(n>0 && S.affinity[npcId]>=70 && before<70) toast("<b>"+NPCS[npcId].name+"</b>의 신뢰가 깊어졌어요. 구매가 10% 할인됩니다.");
+}
+function npcDiscount(npcId){ const a=affinity(npcId); return a>=70?0.10:(a>=30?0.05:0); }
+
+/* ---------------- 사운드 (WebAudio 비프) ---------------- */
+let AC=null;
+function beep(freq,t0,dur,type){
+  if(S&&S.muted) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended") AC.resume();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type||"square"; o.frequency.value=freq;
+    g.gain.setValueAtTime(0.06,AC.currentTime+t0); g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+t0+dur);
+    o.connect(g); g.connect(AC.destination); o.start(AC.currentTime+t0); o.stop(AC.currentTime+t0+dur);
+  }catch(e){}
+}
+function sndClick(){ beep(660,0,0.05); }
+function sndCoin(){ beep(990,0,0.08); beep(1320,0.07,0.12); }
+function sndRare(){ [523,659,784,1046,1318].forEach((f,i)=>beep(f,i*0.09,0.16,"square")); }
+
+/* ---------------- 토스트/모달 ---------------- */
+function toast(html,ms){
+  const t=document.createElement("div"); t.className="toast"; t.innerHTML=html;
+  $("#toast-root").appendChild(t);
+  setTimeout(()=>{ t.style.opacity="0"; setTimeout(()=>t.remove(),300); }, ms||3800);
+}
+function openModal(html){ $("#modal-root").innerHTML='<div class="mback"><div class="mbox">'+html+"</div></div>"; }
+function closeModal(){ $("#modal-root").innerHTML=""; }
+
+/* ---------------- 업적 ---------------- */
+function checkAch(){
+  const grant=(id)=>{
+    if(S.ach[id]) return; S.ach[id]=true;
+    const a=ACHS.find(x=>x.id===id); S.money+=a.reward;
+    toast("🏆 업적 달성! <b>"+a.name+"</b> — 보상 "+fmt(a.reward),5200); sndCoin();
+    log("업적 달성: "+a.name+" (보상 "+fmt(a.reward)+")");
+  };
+  if(S.salesCount>=1) grant("first_sale");
+  if(S.collection.__legend) grant("first_legend");
+  if(S.collection.__fake) grant("first_fake");
+  const nike=Object.keys(S.collection).filter(k=>ITEM_MAP[k]&&ITEM_MAP[k].brand==="나이키").length;
+  if(nike>=10) grant("nike10");
+  const cnt=Object.keys(S.collection).filter(k=>ITEM_MAP[k]).length;
+  if(cnt>=50) grant("collect50");
+  if(cnt>=100) grant("collect100");
+  if(S.totalRevenue>=1000000) grant("sales1m");
+  if(S.unlocked.length>=3) grant("markets3");
+  if(S.shop) grant("shop_open");
+  if(totalAssets()>=5000000) grant("rich5m");
+}
+
+/* ---------------- 시세 엔진 ---------------- */
+function rollPrices(){
+  const trendBrand=pick(Object.keys(BRAND_TIER));
+  ITEMS.forEach(it=>{
+    const p=S.prices[it.id]; if(!p) return;
+    let ch=rnd(-0.06,0.065);
+    if(it.brand===trendBrand) ch+=rnd(0.02,0.07); // 유행 브랜드 상승
+    p.mult=clamp(p.mult*(1+ch),0.55,1.9);
+    p.hist.push(p.mult); if(p.hist.length>14) p.hist.shift();
+  });
+  return trendBrand;
+}
+/* ---------------- 탐색 & 흥정 엔진 ---------------- */
+let ENC=null; // 현재 조우 (저장하지 않음)
+function marketNPCs(mid){ return Object.keys(NPCS).filter(k=>NPCS[k].market===mid); }
+function specialUnlocked(mid){
+  if(S.stats.network>=3) return true;
+  return marketNPCs(mid).some(n=>affinity(n)>=30);
+}
+function rollGrade(spot){
+  const shift=(S.stats.eye-1)*1.2 + MARKETS[S.market].rareBonus + (spot.special?6:0) + (S.stats.network>=5?2:0);
+  const w=GRADES.map(g=>g.base);
+  w[0]=Math.max(18,w[0]-shift);
+  const rest=shift; w[1]+=rest*0.4; w[2]+=rest*0.3; w[3]+=rest*0.2; w[4]+=rest*0.1;
+  let tot=w.reduce((a,b)=>a+b,0), r=Math.random()*tot;
+  for(let i=0;i<w.length;i++){ r-=w[i]; if(r<=0) return GRADES[i].id; }
+  return "common";
+}
+function rollCond(){
+  let tot=CONDS.reduce((a,c)=>a+c.w,0), r=Math.random()*tot;
+  for(const c of CONDS){ r-=c.w; if(r<=0) return c.id; }
+  return "B";
+}
+function pickTemplate(spot){
+  let pool=ITEMS.filter(it=>!spot.cats || spot.cats.indexOf(it.cat)>=0);
+  if(!pool.length) pool=ITEMS;
+  const mi=MARKET_ORDER.indexOf(S.market);
+  let tot=0; const ws=pool.map(it=>{ const w=1+(it.base/60000)*mi*1.4; tot+=w; return w; });
+  let r=Math.random()*tot;
+  for(let i=0;i<pool.length;i++){ r-=ws[i]; if(r<=0) return pool[i]; }
+  return pool[pool.length-1];
+}
+function exploreSpot(spotId){
+  const M=MARKETS[S.market], spot=M.spots.find(s=>s.id===spotId);
+  if(!spot) return;
+  if(S.explored[S.market+":"+spotId]===S.day){ toast("오늘은 이미 뒤져본 곳이에요. 내일 다시 와 보세요."); return; }
+  if(spot.special && !specialUnlocked(S.market)){ toast("🔒 특별 보관함은 단골(친밀도 30+)이거나 시장 인맥 Lv.3부터 열립니다."); return; }
+  if(staminaLeft()<=0){ toast("오늘 탐색 체력을 다 썼어요. <b>다음 날</b>로 넘어가세요."); return; }
+  S.explored[S.market+":"+spotId]=S.day; S.staminaUsed++; S.exploreCount++;
+  if(Math.random()<0.10){
+    save(); render();
+    openModal('<h2>헛손질…</h2><div class="speech"><b class="who">탐색 결과</b>먼지만 잔뜩 묻었어요. 쓸 만한 물건은 없었습니다. (체력 1 소모)</div><div class="choices"><button class="btn primary" data-act="close-modal">돌아가기</button></div>');
+    return;
+  }
+  const npcId=pick(marketNPCs(S.market)); const npc=NPCS[npcId];
+  const tpl=pickTemplate(spot);
+  const inst={uid:uid(),tid:tpl.id,grade:rollGrade(spot),cond:rollCond(),
+    fake:Math.random()<spot.fake, appraised:null, buyPrice:0, foundDay:S.day, market:S.market, npc:npcId};
+  const persF=npc.pers==="sharp"?1.12:(npc.pers==="kind"?0.9:0.97);
+  let ask=Math.round(instValue(inst)*rnd(0.45,0.85)*persF*(1-npcDiscount(npcId))/100)*100;
+  ask=Math.max(1000,ask);
+  ENC={inst:inst,npcId:npcId,ask:ask,origAsk:ask,tries:0,counter:null};
+  save(); render();
+  if(inst.grade==="epic"||inst.grade==="legend"||inst.grade==="mystery"){ sndRare(); } else sndClick();
+  showEncounter("");
+}
+function itemThumb(inst,size){
+  const it=ITEM_MAP[inst.tid];
+  return '<canvas class="pix" data-pix="'+it.cat+'" data-color="'+it.color+'" data-size="'+(size||64)+'"></canvas>';
+}
+function paintPix(root){
+  (root||document).querySelectorAll("canvas[data-pix]").forEach(cv=>{
+    drawPix(cv,cv.dataset.pix,cv.dataset.color,parseInt(cv.dataset.size||"64",10));
+  });
+  (root||document).querySelectorAll("canvas[data-face]").forEach(cv=>{
+    const n=NPCS[cv.dataset.face]; if(n) drawFace(cv,n.skin,n.shirt,n.hat);
+  });
+  (root||document).querySelectorAll("canvas[data-scene]").forEach(cv=>{
+    drawScene(cv,MARKETS[cv.dataset.scene].theme);
+  });
+}
+function showEncounter(msg){
+  const e=ENC, inst=e.inst, it=ITEM_MAP[inst.tid], npc=NPCS[e.npcId];
+  const g=gradeOf(inst.grade), isRare=(inst.grade==="epic"||inst.grade==="legend"||inst.grade==="mystery");
+  const valTxt=inst.grade==="mystery" ? "감정 전에는 알 수 없음" : fmt(instValue(inst));
+  let h='<h2>'+(isRare?"✨ 대박 발견!":"아이템 발견")+'</h2>';
+  h+='<div class="bigthumb'+(isRare?" flash":"")+'">'+itemThumb(inst,96)+"</div>";
+  h+='<div style="text-align:center"><span class="tag g-'+inst.grade+'">'+g.label+'</span> <span class="tag cond-'+inst.cond+'">상태 '+inst.cond+"급</span></div>";
+  h+='<h3 style="text-align:center;margin:8px 0 2px">'+esc(it.name)+'</h3>';
+  h+='<div class="kv"><span>카테고리</span><b>'+CATS[it.cat].label+'</b></div>';
+  h+='<div class="kv"><span>예상 시세 (RE:MARKET)</span><b>'+valTxt+'</b></div>';
+  h+='<div class="kv"><span>진품 여부</span><b>'+(S.stats.appraise>=7?"봉제와 라벨이 정품처럼 보임":"육안으로는 알 수 없음")+'</b></div>';
+  h+='<div class="speech" style="margin-top:10px"><b class="who">'+esc(npc.name)+" · "+esc(npc.persLabel)+'</b>“이거 <b>'+fmt(e.ask)+'</b>이야.”</div>';
+  if(msg) h+='<div class="speech" style="margin-top:8px">'+msg+"</div>";
+  h+='<div class="choices">';
+  if(e.counter){
+    h+='<button class="btn primary" data-act="buy">역제안 '+fmt(e.counter)+'에 구매하기</button>';
+    h+='<button class="btn" data-act="giveup">구매 포기</button>';
+  } else {
+    h+='<button class="btn primary" data-act="buy">제시가 '+fmt(e.ask)+'에 구매하기</button>';
+    if(e.tries<2){
+      h+='<button class="btn" data-act="haggle" data-p="0.68"><span>'+fmt(Math.round(e.ask*0.68/100)*100)+' 제안</span><span>흥정</span></button>';
+      h+='<button class="btn" data-act="haggle" data-p="0.78"><span>'+fmt(Math.round(e.ask*0.78/100)*100)+' 제안</span><span>흥정</span></button>';
+      h+='<button class="btn" data-act="haggle" data-p="0.88"><span>'+fmt(Math.round(e.ask*0.88/100)*100)+' 제안</span><span>흥정</span></button>';
+    }
+    h+='<button class="btn ghost" data-act="giveup">구매 포기</button>';
+  }
+  h+="</div>";
+  h+='<div class="mut" style="margin-top:8px">보유 자금 '+fmt(S.money)+' · 친밀도 '+affinity(e.npcId)+'</div>';
+  openModal(h); paintPix($("#modal-root"));
+}
+function haggle(p){
+  const e=ENC; if(!e) return;
+  const npc=NPCS[e.npcId];
+  const offer=Math.round(e.ask*p/100)*100;
+  e.tries++;
+  let ch=0.52-(1-p)*1.7 + S.stats.haggle*0.035 + affinity(e.npcId)*0.003 + (npc.pers==="kind"?0.12:(npc.pers==="gruff"?-0.08:-0.04));
+  ch=clamp(ch,0.05,0.95);
+  if(Math.random()<ch){
+    e.ask=offer; sndCoin();
+    showEncounter("“좋아, 그 값에 가져가. 대신 단골 해주는 거야?” 흥정 성공! 제시가가 내려갔어요.");
+  } else if(Math.random()<0.55){
+    e.counter=Math.round((offer+e.ask)/2/100)*100;
+    showEncounter("“에이, 그건 너무하잖아. <b>"+fmt(e.counter)+"</b>에 합시다.” 사장님의 역제안이에요.");
+  } else {
+    showEncounter("“그 값엔 못 팔아. 장난하는 거야?” 흥정에 실패했어요. 제시가로 사거나 포기할 수 있어요.");
+  }
+}
+function buyEncounter(){
+  const e=ENC; if(!e) return;
+  const price=e.counter||e.ask;
+  if(S.money<price){ toast("자금이 부족해요. 필요 자금 "+fmt(price)); return; }
+  S.money-=price;
+  const inst=e.inst; inst.buyPrice=price;
+  S.inv.push(inst); S.buyCount++;
+  addAffinity(e.npcId, 3+(S.stats.network>=4?1:0));
+  const c=S.collection[inst.tid]||(S.collection[inst.tid]={foundDay:S.day,grade:inst.grade,cond:inst.cond,buys:0,sells:0,revenue:0,profit:0});
+  c.buys++; c.lastBuy=price; if(GRADES.findIndex(g=>g.id===inst.grade)>GRADES.findIndex(g=>g.id===c.grade)) c.grade=inst.grade;
+  if(inst.grade==="legend") S.collection.__legend=true;
+  log(ITEM_MAP[inst.tid].name+" 구매 ("+fmt(price)+")");
+  sndCoin(); ENC=null; closeModal(); checkAch(); save(); render();
+  toast("🛍 <b>"+esc(ITEM_MAP[inst.tid].name)+"</b> 구매 완료! 집에서 확인하세요.");
+}
+
+/* ---------------- UI: 공통 렌더 ---------------- */
+let VIEW="home";
+const NAV=[
+  {id:"home",label:"홈",icon:"🏠"},
+  {id:"market",label:"시장",icon:"🧺"},
+  {id:"house",label:"집",icon:"🛋"},
+  {id:"exchange",label:"거래소",icon:"🔁"},
+  {id:"collection",label:"도감",icon:"📖"},
+  {id:"growth",label:"성장",icon:"⭐"},
+  {id:"shop",label:"내 가게",icon:"🏪"}
+];
+function gameDate(){
+  const d=new Date(2026,3,1); d.setDate(d.getDate()+S.day-1);
+  const wd=["일","월","화","수","목","금","토"][d.getDay()];
+  return d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+wd+")";
+}
+function renderTop(){
+  $("#topbar").innerHTML=
+    '<div class="logo">VINTAGE LIFE<small>빈티지 리셀 시뮬레이션</small></div>'
+    +'<div class="tb-stats">'
+    +'<span class="tb-chip money">💰 <b>'+fmt(S.money)+'</b></span>'
+    +'<span class="tb-chip">📅 <b>'+gameDate()+" · "+S.day+'일차</b></span>'
+    +'<span class="tb-chip">🎒 <b>'+S.inv.length+'개</b></span>'
+    +'<span class="tb-chip">🔋 체력 <b>'+staminaLeft()+"/"+maxStamina()+'</b></span>'
+    +'<span class="tb-chip">⭐ <b>Lv.'+playerLevel()+'</b></span>'
+    +'<button id="nextday" data-act="next-day">🌙 다음 날</button>'
+    +'<button class="btn sm ghost" data-act="toggle-mute" style="color:var(--topbar-ink);border-color:var(--topbar-ink)">'+(S.muted?"🔇":"🔊")+'</button>'
+    +"</div>";
+  const navHtml=NAV.map(n=>{
+    let badge="";
+    if(n.id==="exchange"&&S.listings.length) badge='<span class="badge">'+S.listings.length+"</span>";
+    if(n.id==="shop"&&!S.shop) badge='<span class="badge">잠금</span>';
+    return '<button class="navbtn'+(VIEW===n.id?" active":"")+(n.id==="shop"&&!S.shop?" locked":"")+'" data-act="nav" data-v="'+n.id+'"><span class="ic">'+n.icon+'</span>'+n.label+badge+"</button>";
+  }).join("");
+  $("#sidebar").innerHTML=navHtml+'<div class="mut" style="margin-top:10px">총자산 '+fmt(totalAssets())+"<br>누적 판매 수익 "+fmt(S.totalRevenue)+"</div>";
+  $("#tabbar").innerHTML=NAV.map(n=>{
+    let badge="";
+    if(n.id==="exchange"&&S.listings.length) badge='<span class="badge">'+S.listings.length+"</span>";
+    return '<button class="'+(VIEW===n.id?"active":"")+'" data-act="nav" data-v="'+n.id+'"><span class="ic">'+n.icon+'</span>'+n.label+badge+"</button>";
+  }).join("");
+}
+function render(){
+  renderTop();
+  const v=$("#view");
+  if(VIEW==="home") v.innerHTML=viewHome();
+  else if(VIEW==="market") v.innerHTML=viewMarket();
+  else if(VIEW==="house") v.innerHTML=viewHouse();
+  else if(VIEW==="exchange") v.innerHTML=viewExchange();
+  else if(VIEW==="collection") v.innerHTML=viewCollection();
+  else if(VIEW==="growth") v.innerHTML=viewGrowth();
+  else if(VIEW==="shop") v.innerHTML=viewShop();
+  paintPix(v);
+  window.scrollTo(0,0);
+}
+/* ---------------- 홈 ---------------- */
+function viewHome(){
+  const cnt=Object.keys(S.collection).filter(k=>ITEM_MAP[k]).length;
+  let h='<div class="wrap"><h1 class="page">🏠 오늘의 장부</h1><p class="sub">'+gameDate()+" · "+S.day+'일차 · 현재 위치: '+MARKETS[S.market].name+' · 도감 '+cnt+"/120종</p>";
+  h+='<div class="statgrid">'
+    +'<div class="statbox"><div class="n">'+fmt(S.money)+'</div><div class="l">보유 자금</div></div>'
+    +'<div class="statbox"><div class="n">'+fmt(totalAssets())+'</div><div class="l">총자산 (재고 포함)</div></div>'
+    +'<div class="statbox"><div class="n">'+S.inv.length+'개</div><div class="l">보유 아이템</div></div>'
+    +'<div class="statbox"><div class="n">'+fmt(S.totalRevenue)+'</div><div class="l">총 판매 수익</div></div>'
+    +'<div class="statbox"><div class="n">Lv.'+playerLevel()+'</div><div class="l">플레이어 레벨</div></div>'
+    +'<div class="statbox"><div class="n">'+S.salesCount+'건</div><div class="l">판매 완료 거래</div></div>'
+    +"</div>";
+  h+='<div class="grid g2" style="margin-top:14px"><div class="card"><h3>🧭 바로 가기</h3><div class="choices" style="margin-top:0">'
+    +'<button class="btn primary" data-act="nav" data-v="market">🧺 시장으로 이동하기</button>'
+    +'<button class="btn" data-act="nav" data-v="house">🛋 집으로 이동하기 (인벤토리)</button>'
+    +'<button class="btn" data-act="nav" data-v="exchange">🔁 RE:MARKET 거래소 ('+S.listings.length+'건 판매 중)</button>'
+    +'<button class="btn" data-act="nav" data-v="collection">📖 도감 보기</button>'
+    +'<button class="btn" data-act="nav" data-v="growth">⭐ 업그레이드</button>'
+    +'<button class="btn" data-act="nav" data-v="shop">🏪 내 가게 '+(S.shop?"운영 중":"(잠금)")+'</button>'
+    +'</div></div>';
+  h+='<div class="card"><h3>📜 최근 기록</h3>';
+  if(S.log.length) h+='<ul class="loglist">'+S.log.slice(0,10).map(l=>"<li>"+esc(l)+"</li>").join("")+"</ul>";
+  else h+='<div class="mut">아직 기록이 없어요. 시장에서 첫 탐색을 시작해 보세요!</div>';
+  h+='<h3 style="margin-top:16px">⚙ 데이터 관리</h3>'
+    +'<div class="mut">진행 상황은 이 브라우저에 자동 저장됩니다. (GitHub Pages 등 정적 호스팅에서도 그대로 동작)</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
+    +'<button class="btn sm" data-act="export-save">저장 파일 내려받기</button>'
+    +'<button class="btn sm" data-act="reset-save">처음부터 다시 시작</button></div>';
+  h+="</div></div></div>";
+  return h;
+}
+/* ---------------- 시장 ---------------- */
+function ensureQuest(npcId){
+  if(!S.quests) S.quests={};
+  if(!S.quests[npcId] && Math.random()<0.5){
+    const cat=pick(Object.keys(CATS));
+    S.quests[npcId]={cat:cat,reward:ri(15000,40000),day:S.day};
+  }
+  return S.quests[npcId];
+}
+function viewMarket(){
+  const M=MARKETS[S.market];
+  // 방문 친밀도: 하루 1회
+  if(S.visitedDay[S.market]!==S.day){
+    S.visitedDay[S.market]=S.day;
+    marketNPCs(S.market).forEach(n=>{ S.affinity[n]=clamp(affinity(n)+1,0,100); });
+    setTimeout(()=>save(),0);
+  }
+  let h='<div class="wrap"><h1 class="page">🧺 시장</h1>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">';
+  MARKET_ORDER.forEach(mid=>{
+    const m=MARKETS[mid], un=S.unlocked.indexOf(mid)>=0;
+    h+='<button class="btn sm'+(S.market===mid?" primary":"")+'" data-act="goto-market" data-m="'+mid+'" '+(un?"":"disabled")+">"
+      +m.name+(un?"":" 🔒 "+fmtN(m.unlock))+"</button>";
+  });
+  h+="</div>";
+  h+='<div class="scene"><canvas data-scene="'+S.market+'"></canvas></div>';
+  h+='<p class="sub" style="margin-top:10px"><b>'+M.name+"</b> — "+M.desc+" · 오늘 남은 체력 "+staminaLeft()+"회</p>";
+  h+='<div class="spotrow">';
+  M.spots.forEach(sp=>{
+    const used=S.explored[S.market+":"+sp.id]===S.day;
+    const locked=sp.special&&!specialUnlocked(S.market);
+    h+='<button class="spot'+(used?" used":"")+(locked?" locked":"")+'" data-act="explore" data-s="'+sp.id+'">'
+      +"<h4>"+(sp.special?"🔐 ":"")+sp.name+"</h4><p>"+sp.desc+"</p>"
+      +'<span class="st">'+(locked?"단골 친밀도 30+ 또는 인맥 Lv.3 필요":(used?"오늘 탐색 완료 · 내일 다시":"클릭해서 탐색하기"))+"</span></button>";
+  });
+  h+="</div>";
+  h+='<h3 style="margin:20px 0 10px">👥 사장님들</h3><div class="npcrow">';
+  marketNPCs(S.market).forEach(nid=>{
+    const n=NPCS[nid], a=affinity(nid), q=ensureQuest(nid);
+    const hasItem=q&&S.inv.some(i=>ITEM_MAP[i.tid].cat===q.cat);
+    h+='<div class="card npc"><canvas class="pix" data-face="'+nid+'"></canvas><div style="flex:1;min-width:0">'
+      +"<h4>"+n.name+'</h4><div class="pers">'+n.persLabel+"</div>"
+      +'<div class="mut">친밀도 '+a+"/100"+(a>=70?" · 구매가 10% 할인":(a>=30?" · 구매가 5% 할인":""))+"</div>"
+      +'<div class="bar gold" style="margin:6px 0"><i style="transform:scaleX('+(a/100)+')"></i></div>'
+      +(q?'<div class="mut">📦 부탁: <b>'+CATS[q.cat].label+'</b> 1개 구해 오기 · 사례금 '+fmt(q.reward)+(hasItem?' <button class="btn sm teal" data-act="quest-done" data-n="'+nid+'">전달하기</button>':" (인벤토리에 없음)")+"</div>":"")
+      +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
+      +'<button class="btn sm" data-act="talk" data-n="'+nid+'">☕ 휴식하며 이야기</button>'
+      +"</div></div></div>";
+  });
+  h+="</div></div>";
+  return h;
+}
+
+function sparkSVG(tid,w){
+  const p=S.prices[tid]; if(!p) return "";
+  const h=p.hist, min=Math.min.apply(null,h), max=Math.max.apply(null,h), rg=(max-min)||0.01;
+  const pts=h.map((v,i)=>((i/(h.length-1||1))*100).toFixed(1)+","+(58-((v-min)/rg)*48).toFixed(1)).join(" ");
+  const up=h[h.length-1]>=h[0];
+  return '<svg class="spark" viewBox="0 0 100 64" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="'+(up?"#2e7d6b":"#c0392b")+'" stroke-width="2.5"/></svg>'
+    +'<div class="mut">최근 '+h.length+'일 시세 추이 · 현재 배율 ×'+p.mult.toFixed(2)+(up?' <span style="color:#2e7d6b">▲ 상승세</span>':' <span style="color:#c0392b">▼ 하락세</span>')+"</div>";
+}
+</script>
+<script>
+"use strict";
+/* ---------------- 아이템 관리 액션 ---------------- */
+function getInst(uid){ return S.inv.find(i=>i.uid===uid); }
+function removeInst(uid){ S.inv=S.inv.filter(i=>i.uid!==uid); S.listings=S.listings.filter(l=>l.uid!==uid); }
+function doAppraise(uid,pro){
+  const inst=getInst(uid); if(!inst) return;
+  if(pro){ if(S.money<5000){ toast("전문가 감정 비용이 부족해요."); return; } S.money-=5000; }
+  const correct=pro||Math.random()< (55+S.stats.appraise*4.5)/100;
+  inst.appraised=inst.fake ? (correct?"fake":"real") : (correct?"real":"fake");
+  if(inst.fake&&inst.appraised==="fake"&&correct){ S.collection.__fake=true; log("가품 판별 성공: "+ITEM_MAP[inst.tid].name); }
+  save(); checkAch();
+  if(inst.appraised==="fake") toast("🔍 감정 결과: <b>가품</b>으로 판정됐어요. 거래소 등록이 불가능합니다.");
+  else toast("🔍 감정 결과: <b>진품</b>으로 판정됐어요."+(correct?"":" (…어딘가 석연치 않지만요)"));
+  openItem(uid); renderTop();
+}
+function doWash(uid){
+  const inst=getInst(uid); if(!inst) return;
+  if(S.money<3000){ toast("세탁 비용이 부족해요."); return; }
+  S.money-=3000;
+  if(Math.random()<0.85){ inst.cond=CONDS[Math.max(0,condIdx(inst.cond)-1)].id; toast("🧺 세탁 완료! 상태가 <b>"+inst.cond+"급</b>으로 좋아졌어요."); }
+  else toast("🧺 세탁했지만 얼룩이 그대로예요…");
+  save(); openItem(uid); renderTop();
+}
+function doRepair(uid){
+  const inst=getInst(uid); if(!inst) return;
+  const cost=Math.max(5000,Math.round(instValue(inst)*0.08/100)*100);
+  if(S.money<cost){ toast("수선 비용 "+fmt(cost)+"이 부족해요."); return; }
+  S.money-=cost;
+  if(Math.random()<0.7){ inst.cond=CONDS[Math.max(0,condIdx(inst.cond)-1)].id; toast("🧵 수선 완료! 상태가 <b>"+inst.cond+"급</b>이 됐어요. (비용 "+fmt(cost)+")"); }
+  else toast("🧵 수선했지만 티가 안 나요… (비용 "+fmt(cost)+" 소모)");
+  save(); openItem(uid); renderTop();
+}
+function doList(uid){
+  const inst=getInst(uid); if(!inst) return;
+  if(knownFake(inst)){ toast("가품으로 판정된 상품은 RE:MARKET에 등록할 수 없어요."); return; }
+  const el=document.getElementById("list-price");
+  const price=Math.max(1000,Math.round(parseInt(el?el.value:instValue(inst),10)/100)*100);
+  S.listings.push({uid:uid,price:price,day:S.day});
+  log(ITEM_MAP[inst.tid].name+" 판매 등록 ("+fmt(price)+")");
+  sndClick(); save(); closeModal(); VIEW="exchange"; render();
+  toast("🔁 RE:MARKET에 등록했어요. 날이 바뀔 때 판매 여부를 판정합니다.");
+}
+function doRefund(uid){
+  const inst=getInst(uid); if(!inst) return;
+  const ch=0.35+affinity(inst.npc)*0.005;
+  if(Math.random()<ch){
+    const back=Math.round(inst.buyPrice*0.8/100)*100;
+    S.money+=back; removeInst(uid);
+    toast("↩ 사장님이 환불해 줬어요! "+fmt(back)+" 회수 (구매가의 80%)");
+    log("가품 환불 성공: "+fmt(back));
+  } else {
+    toast("↩ 사장님: “팔 때 분명 진품이라고 했는데?” 환불을 거부당했어요. 친밀도를 높이면 달라질지도요.");
+  }
+  save(); closeModal(); render();
+}
+/* ---------------- NPC 대화 (휴식 타임) ---------------- */
+function doTalk(npcId){
+  const n=NPCS[npcId]; if(!n) return;
+  if(S.talkDay[npcId]===S.day){ toast("오늘은 이미 이야기를 나눴어요. 내일 또 와 보세요."); return; }
+  S.talkDay[npcId]=S.day;
+  const seen=S.seenStories[npcId]||(S.seenStories[npcId]=[]);
+  let sid=n.stories.find(s=>seen.indexOf(s)<0);
+  if(!sid) sid=pick(n.stories);
+  if(seen.indexOf(sid)<0) seen.push(sid);
+  const gain=4+(S.stats.network>=6?1:0);
+  addAffinity(npcId,gain);
+  const st=STORIES[sid];
+  save();
+  openModal('<h2>☕ 휴식 타임</h2><div style="display:flex;gap:12px;align-items:center"><canvas class="pix" data-face="'+npcId+'"></canvas><div><b>'+n.name+'</b><div class="mut">'+n.persLabel+" · 친밀도 "+affinity(npcId)+" (+"+gain+")</div></div></div>"
+    +'<div class="speech" style="margin-top:12px"><b class="who">'+st.t+"</b>"+st.b+"</div>"
+    +(affinity(npcId)>=50?'<div class="mut" style="margin-top:8px">💡 단골 대화 해금: “다음에 오면 창고 안쪽 물건도 보여줄게.”</div>':"")
+    +'<div class="choices"><button class="btn primary" data-act="close-modal">이야기를 마치고 돌아가기</button></div>');
+  paintPix($("#modal-root"));
+}
+/* ---------------- 하루 정산 ---------------- */
+function nextDay(){
+  const report=[];
+  S.day++;
+  const remain=[];
+  S.listings.forEach(L=>{
+    const inst=getInst(L.uid);
+    if(!inst) return;
+    const val=instValue(inst), ratio=L.price/Math.max(1,val);
+    let ch=0.34+(S.stats.sales-1)*0.03;
+    if(ratio<=0.9) ch+=0.25; else if(ratio<=1.05) ch+=0.1; else if(ratio>=1.5) ch-=0.22; else if(ratio>=1.25) ch-=0.1;
+    if(inst.grade==="legend"||inst.grade==="mystery") ch+=0.08;
+    if(inst.cond==="S"||inst.cond==="A") ch+=0.05;
+    if(inst.cond==="D") ch-=0.08;
+    ch=clamp(ch,0.03,0.9);
+    if(Math.random()<ch){
+      const fee=Math.round(L.price*0.05), net=L.price-fee, profit=net-inst.buyPrice;
+      S.money+=net; S.totalRevenue+=net; S.totalProfit+=profit; S.salesCount++;
+      const c=S.collection[inst.tid]; if(c){ c.sells++; c.revenue+=net; c.profit+=profit; }
+      report.push("🔁 판매 완료: "+ITEM_MAP[inst.tid].name+" → "+fmt(net)+" 입금 (수수료 "+fmt(fee)+")");
+      log("판매 완료: "+ITEM_MAP[inst.tid].name+" "+fmt(net));
+      removeInst(L.uid);
+    } else remain.push(L);
+  });
+  S.listings=remain;
+  if(S.shop){
+    const sh=S.shop, disp=S.inv.filter(i=>i.inShop);
+    const opCost=10000*sh.level+(sh.up.staff?15000*sh.up.staff:0);
+    let soldRev=0, soldCnt=0;
+    disp.slice().forEach(inst=>{
+      let ch=0.16+sh.up.light*0.06+sh.up.register*0.06+sh.up.staff*0.10+sh.level*0.03;
+      if(Math.random()<clamp(ch,0,0.75)){
+        const price=Math.round(instValue(inst)*(1.08+sh.up.interior*0.04)/100)*100;
+        soldRev+=price; soldCnt++;
+        const c=S.collection[inst.tid]; if(c){ c.sells++; c.revenue+=price; c.profit+=price-inst.buyPrice; }
+        S.totalRevenue+=price; S.totalProfit+=price-inst.buyPrice; S.salesCount++;
+        removeInst(inst.uid);
+      }
+    });
+    S.money+=soldRev-opCost; sh.revenue+=soldRev;
+    if(sh.level===1&&sh.revenue>=500000){ sh.level=2; report.push("🏪 가게가 Lv.2 인기 빈티지샵으로 확장됐어요!"); }
+    if(sh.level===2&&sh.revenue>=3000000){ sh.level=3; report.push("🏪 가게가 Lv.3 프리미엄 빈티지샵으로 확장됐어요!"); }
+    report.push("🏪 가게 운영: 판매 "+soldCnt+"건 +"+fmt(soldRev)+" · 운영비 -"+fmt(opCost));
+    if(!sh.customer && S.inv.some(i=>i.inShop) && Math.random()<0.35){
+      const target=pick(S.inv.filter(i=>i.inShop));
+      const budget=Math.round(instValue(target)*rnd(1.0,1.8)/100)*100;
+      sh.customer={name:pick(CUSTOMER_NAMES),uid:target.uid,budget:budget,offer:Math.round(instValue(target)*rnd(0.85,1.05)/100)*100};
+      report.push("🌟 특별 손님이 가게에 찾아올 예정이에요!");
+    }
+  }
+  const trend=rollPrices();
+  report.push("📈 오늘의 유행 브랜드: "+trend+" (시세 상승 중)");
+  S.staminaUsed=0;
+  checkAch(); save(); render();
+  openModal('<h2>🌙 '+S.day+'일차 아침</h2><div class="speech"><b class="who">하루 정산</b>'
+    +(report.length?report.map(r=>"<div>"+r+"</div>").join(""):"조용한 하루였어요.")
+    +'</div><div class="choices"><button class="btn primary" data-act="close-modal">새 하루 시작하기</button></div>');
+}
+/* ---------------- 가게 액션 ---------------- */
+function createShop(){
+  if(totalAssets()<SHOP_CREATE_ASSET||S.money<SHOP_CREATE_COST){ toast("창업 조건을 아직 못 갖췄어요."); return; }
+  S.money-=SHOP_CREATE_COST;
+  S.shop={level:1,revenue:0,up:{rack:0,light:0,interior:0,register:0,storage:0,staff:0},customer:null};
+  log("빈티지 가게 창업!"); sndRare(); checkAch(); save(); render();
+  toast("🏪 <b>내 빈티지 가게</b>가 문을 열었어요! 인벤토리에서 상품을 진열해 보세요.");
+}
+function custSell(mult){
+  const sh=S.shop; if(!sh||!sh.customer) return;
+  const c=sh.customer, inst=getInst(c.uid);
+  if(!inst){ sh.customer=null; save(); render(); return; }
+  const price=Math.round(c.offer*(mult||1)/100)*100;
+  if(mult&&mult>1){
+    if(price>c.budget||Math.random()<0.5){ toast("손님: “그건 제 예산을 넘어요…” 아쉽게도 돌아갔어요."); sh.customer=null; save(); render(); return; }
+  }
+  S.money+=price; S.totalRevenue+=price; S.totalProfit+=price-inst.buyPrice; S.salesCount++; sh.revenue+=price;
+  const col=S.collection[inst.tid]; if(col){ col.sells++; col.revenue+=price; col.profit+=price-inst.buyPrice; }
+  log("특별 손님에게 판매: "+ITEM_MAP[inst.tid].name+" "+fmt(price));
+  removeInst(c.uid); sh.customer=null; sndCoin(); checkAch(); save(); render();
+  toast("🌟 특별 손님 거래 성사! "+fmt(price)+" 입금");
+}
+/* ---------------- 오프라인 수익 (가게, 최대 24시간) ---------------- */
+function offlineEarnings(){
+  if(!S.shop) return;
+  const hours=Math.min(24,(Date.now()-(S.lastSeen||Date.now()))/3600000);
+  if(hours<1) return;
+  const disp=S.inv.filter(i=>i.inShop);
+  if(!disp.length) return;
+  const rate=0.05+S.shop.up.staff*0.03+S.shop.level*0.01;
+  let gain=0; const sold=[];
+  disp.forEach(inst=>{
+    if(Math.random()<Math.min(0.8,rate*hours)){ gain+=Math.round(instValue(inst)*1.08/100)*100; sold.push(inst); }
+  });
+  if(gain>0){
+    sold.forEach(inst=>{ const c=S.collection[inst.tid]; if(c){ c.sells++; c.revenue+=instValue(inst); c.profit+=instValue(inst)-inst.buyPrice; } removeInst(inst.uid); });
+    S.money+=gain; S.totalRevenue+=gain; S.shop.revenue+=gain;
+    setTimeout(()=>toast("🏪 자리를 비운 사이 가게에서 <b>"+fmt(gain)+"</b>의 매출이 발생했어요. ("+hours.toFixed(1)+"시간, 최대 24시간 계산)"),600);
+  }
+}
+/* ---------------- 시장 개방 체크 ---------------- */
+function checkUnlocks(){
+  const a=totalAssets();
+  MARKET_ORDER.forEach(mid=>{
+    const m=MARKETS[mid];
+    if(S.unlocked.indexOf(mid)<0 && a>=m.unlock){
+      S.unlocked.push(mid);
+      toast("🗺 새 시장 개방! <b>"+m.name+"</b> — 이제 시장 탭에서 이동할 수 있어요.",5200);
+      log("시장 개방: "+m.name); sndRare();
+    }
+  });
+}
+/* ---------------- 전역 클릭 위임 ---------------- */
+document.addEventListener("click",ev=>{
+  const el=ev.target.closest("[data-act]"); if(!el) return;
+  checkUnlocks();
+  const act=el.dataset.act;
+  if(act==="nav"){ VIEW=el.dataset.v; sndClick(); render(); }
+  else if(act==="close-modal"){ closeModal(); }
+  else if(act==="toggle-mute"){ S.muted=!S.muted; save(); renderTop(); }
+  else if(act==="next-day"){ nextDay(); }
+  else if(act==="goto-market"){
+    const mid=el.dataset.m;
+    if(S.market!==mid){
+      const cost=MARKETS[mid].travel;
+      if(S.money<cost){ toast("이동 비용 "+fmt(cost)+"이 부족해요."); return; }
+      S.money-=cost; S.market=mid; save();
+      toast("🚌 "+MARKETS[mid].name+"에 도착했어요. (이동비 "+fmt(cost)+")");
+    }
+    render();
+  }
+  else if(act==="explore"){ exploreSpot(el.dataset.s); }
+  else if(act==="buy"){ buyEncounter(); }
+  else if(act==="haggle"){ haggle(parseFloat(el.dataset.p)); }
+  else if(act==="giveup"){ ENC=null; closeModal(); render(); toast("구매를 포기했어요. 그 물건은 다른 손님에게 넘어갔어요."); }
+  else if(act==="talk"){ doTalk(el.dataset.n); }
+  else if(act==="quest-done"){
+    const nid=el.dataset.n, q=S.quests&&S.quests[nid]; if(!q) return;
+    const inst=S.inv.find(i=>ITEM_MAP[i.tid].cat===q.cat&&!i.inShop&&!S.listings.some(l=>l.uid===i.uid));
+    if(!inst){ toast("전달할 아이템이 없어요. (진열·판매 중 아이템은 제외)"); return; }
+    removeInst(inst.uid); S.money+=q.reward; addAffinity(nid,8);
+    delete S.quests[nid]; sndCoin(); save(); render();
+    toast("📦 부탁 완료! 사례금 "+fmt(q.reward)+" · 친밀도 +8");
+  }
+  else if(act==="item-detail"){ openItem(el.dataset.u); }
+  else if(act==="appraise-self"){ doAppraise(DETAIL,false); }
+  else if(act==="appraise-pro"){ doAppraise(DETAIL,true); }
+  else if(act==="wash"){ doWash(DETAIL); }
+  else if(act==="repair"){ doRepair(DETAIL); }
+  else if(act==="list-item"){ doList(DETAIL); }
+  else if(act==="refund"){ doRefund(DETAIL); }
+  else if(act==="discard"){ removeInst(DETAIL); save(); closeModal(); render(); toast("🗑 가품을 폐기했어요. 아쉽지만 손해를 확정했습니다."); }
+  else if(act==="unlist"){ S.listings=S.listings.filter(l=>l.uid!==el.dataset.u); save(); closeModal(); render(); toast("판매 등록을 취소했어요."); }
+  else if(act==="display"){
+    const inst=getInst(DETAIL);
+    if(inst){ if(S.inv.filter(i=>i.inShop).length>=shopCapacity()){ toast("진열 공간이 가득 찼어요. 옷걸이·창고를 업그레이드하세요."); }
+      else { inst.inShop=true; save(); closeModal(); VIEW="shop"; render(); toast("🏪 가게에 진열했어요."); } }
+  }
+  else if(act==="undisplay"){ const inst=getInst(DETAIL); if(inst){ inst.inShop=false; save(); closeModal(); render(); } }
+  else if(act==="upgrade"){
+    const sid=el.dataset.s, lv=S.stats[sid], cost=upCost(sid,lv);
+    if(lv>=10||S.money<cost) return;
+    S.money-=cost; S.stats[sid]++; sndCoin(); save(); render();
+    toast("⭐ "+STATS.find(s=>s.id===sid).name+" Lv."+S.stats[sid]+" 달성!");
+  }
+  else if(act==="create-shop"){ createShop(); }
+  else if(act==="shop-up"){
+    const u=SHOP_UPS.find(x=>x.id===el.dataset.u), lv=S.shop.up[u.id]||0;
+    const cost=Math.round(u.base*Math.pow(1.6,lv)/100)*100;
+    if(S.money<cost) return;
+    S.money-=cost; S.shop.up[u.id]=lv+1; sndCoin(); save(); render();
+    toast("🔧 "+u.name+" Lv."+(lv+1)+" 완료");
+  }
+  else if(act==="cust-accept"){ custSell(1); }
+  else if(act==="cust-counter"){ custSell(1.15); }
+  else if(act==="cust-decline"){ S.shop.customer=null; save(); render(); toast("손님이 아쉬워하며 돌아갔어요."); }
+  else if(act==="export-save"){
+    const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="vintage-life-save.json"; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }
+  else if(act==="reset-save"){
+    openModal('<h2>⚠ 처음부터 다시 시작</h2><div class="speech">모든 진행 상황(자금, 인벤토리, 도감, 친밀도)이 삭제됩니다. 정말 초기화할까요?</div><div class="choices"><button class="btn primary" data-act="reset-confirm">네, 초기화합니다</button><button class="btn ghost" data-act="close-modal">취소</button></div>');
+  }
+  else if(act==="reset-confirm"){ localStorage.removeItem(SAVE_KEY); S=defaultState(); save(); closeModal(); VIEW="home"; render(); toast("새 게임이 시작됐어요. 시작 자금 50,000원!"); }
+});
+/* ---------------- 초기화 ---------------- */
+load();
+if(!S.quests) S.quests={};
+checkUnlocks();
+offlineEarnings();
+save();
+render();
+if(S.day===1&&S.buyCount===0&&S.exploreCount===0){
+  log("VINTAGE LIFE 시작! 동묘 시장에서 첫 탐색을 해 보세요.");
+  save();
+}
+</script>
+</body>
+</html>
