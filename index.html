@@ -1268,7 +1268,7 @@ document.addEventListener("click",ev=>{
   checkUnlocks();
   const act=el.dataset.act;
   if(act==="nav"){ VIEW=el.dataset.v; sndClick(); render(); }
-  else if(act==="close-modal"){ closeModal(); }
+  else if(act==="close-modal"){ closeModal(); render(); }
   else if(act==="toggle-mute"){ S.muted=!S.muted; save(); renderTop(); }
   else if(act==="next-day"){ nextDay(); }
   else if(act==="goto-market"){
